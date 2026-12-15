@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>共和国影视 · 免费影视桌面客户端下载</title>
+<meta name="description" content="共和国影视 1.0.2 官方下载。国剧、日剧、美剧、韩剧、番剧、剧场版与豆瓣电影，一个桌面客户端全部收进来。">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<style>
+  :root{
+    --bg:#08090c;
+    --bg-2:#0d0f14;
+    --card:#12151c;
+    --card-2:#171b24;
+    --line:rgba(255,255,255,.09);
+    --line-2:rgba(255,255,255,.16);
+    --ink:#f2f4f8;
+    --sub:#9aa3b2;
+    --mute:#6b7484;
+    --red:#f4433c;
+    --orange:#ff8a3d;
+    --cyan:#49c5e8;
+    --grad:linear-gradient(100deg,#f4433c,#ff8a3d);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.7;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  img{display:block;max-width:100%}
+  .shell{width:min(1180px,calc(100% - 48px));margin:0 auto}
+
+  /* ===== 顶栏 ===== */
+  .top{
+    position:sticky;top:0;z-index:80;
+    background:rgba(8,9,12,.82);
+    backdrop-filter:saturate(160%) blur(16px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-in{display:flex;align-items:center;gap:16px;height:64px}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo .mark{
+    width:32px;height:32px;border-radius:9px;flex:none;
+    background:var(--grad);display:flex;align-items:center;justify-content:center;
+    font-weight:900;font-size:15px;color:#fff;box-shadow:0 6px 18px rgba(244,67,60,.35)
+  }
+  .logo .txt{display:flex;flex-direction:column;line-height:1.1}
+  .logo .txt b{font-size:15px;font-weight:800;letter-spacing:.5px}
+  .logo .txt i{font-style:normal;font-size:9px;letter-spacing:2.4px;color:var(--mute)}
+  .menu{display:flex;align-items:center;gap:26px;margin-left:auto;font-size:14px}
+  .menu a{color:var(--sub);transition:color .16s;position:relative}
+  .menu a:hover{color:var(--ink)}
+  .menu a::after{
+    content:"";position:absolute;left:0;right:0;bottom:-22px;height:2px;
+    background:var(--grad);opacity:0;transition:opacity .2s
+  }
+  .menu a:hover::after{opacity:1}
+  .dl-sm{
+    display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;
+    background:var(--grad);font-size:13px;font-weight:700;color:#fff;flex:none;
+    box-shadow:0 6px 18px rgba(244,67,60,.28)
+  }
+  .dl-sm:hover{filter:brightness(1.07)}
+
+  /* ===== Hero ===== */
+  .hero{position:relative;padding:72px 0 56px;overflow:hidden}
+  .hero::before{
+    content:"";position:absolute;inset:-180px 0 auto 0;height:640px;pointer-events:none;
+    background:
+      radial-gradient(44% 52% at 18% 40%,rgba(244,67,60,.16),transparent 70%),
+      radial-gradient(40% 46% at 78% 22%,rgba(73,197,232,.10),transparent 72%);
+  }
+  .hero-in{position:relative;display:grid;grid-template-columns:1.02fr .98fr;gap:52px;align-items:center}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:999px;
+    border:1px solid var(--line-2);background:rgba(255,255,255,.04);
+    font-size:12px;color:#ffc9a1;letter-spacing:.5px;margin-bottom:22px
+  }
+  .eyebrow s{width:5px;height:5px;border-radius:50%;background:#ff8a3d;text-decoration:none;flex:none}
+  h1{
+    font-size:clamp(34px,4.4vw,58px);line-height:1.12;font-weight:900;letter-spacing:-1.4px;margin-bottom:20px
+  }
+  h1 em{
+    font-style:normal;
+    background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent
+  }
+  .lead{font-size:16.5px;color:var(--sub);max-width:520px;margin-bottom:32px}
+  .cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:34px}
+  .btn-main{
+    display:inline-flex;align-items:center;gap:10px;padding:15px 30px;border-radius:12px;
+    background:var(--grad);color:#fff;font-size:15.5px;font-weight:700;
+    box-shadow:0 16px 38px -10px rgba(244,67,60,.7);transition:transform .15s,filter .15s
+  }
+  .btn-main:hover{transform:translateY(-2px);filter:brightness(1.06)}
+  .btn-main svg{width:18px;height:18px;flex:none}
+  .btn-sub{
+    display:inline-flex;align-items:center;gap:8px;padding:15px 24px;border-radius:12px;
+    border:1px solid var(--line-2);background:rgba(255,255,255,.03);
+    font-size:14.5px;font-weight:600;color:var(--ink);transition:background .16s,border-color .16s
+  }
+  .btn-sub:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.28)}
+  .stats{display:flex;gap:0;border-top:1px solid var(--line);padding-top:24px;flex-wrap:wrap}
+  .stats .s{padding-right:30px;margin-right:30px;border-right:1px solid var(--line)}
+  .stats .s:last-child{border:0;margin:0;padding-right:0}
+  .stats .s span{display:block;font-size:11.5px;color:var(--mute);letter-spacing:.6px;margin-bottom:4px}
+  .stats .s b{font-size:19px;font-weight:800;letter-spacing:-.3px}
+
+  /* Hero 画面 */
+  .stage{position:relative}
+  .stage .frame{
+    border-radius:16px;overflow:hidden;border:1px solid var(--line-2);
+    box-shadow:0 46px 90px rgba(0,0,0,.75),0 0 0 6px rgba(255,255,255,.02);
+    background:#101216;position:relative
+  }
+  .stage .frame img{width:100%}
+  .stage .frame::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(160deg,rgba(255,255,255,.07),transparent 42%)
+  }
+  .stage .peek{
+    position:absolute;right:-26px;bottom:-40px;width:41%;border-radius:14px;overflow:hidden;
+    border:1px solid var(--line-2);box-shadow:0 30px 60px rgba(0,0,0,.75)
+  }
+  .stage .peek img{width:100%}
+  .float-tag{
+    position:absolute;left:-14px;top:26px;display:flex;align-items:center;gap:8px;
+    padding:8px 14px;border-radius:10px;background:rgba(18,21,28,.92);
+    border:1px solid var(--line-2);font-size:12px;color:#ffd0b3;
+    box-shadow:0 14px 30px rgba(0,0,0,.5);backdrop-filter:blur(6px)
+  }
+  .float-tag s{width:6px;height:6px;border-radius:50%;background:#42d392;text-decoration:none;flex:none;
+    box-shadow:0 0 0 3px rgba(66,211,146,.18)}
+
+  /* ===== 区块骨架 ===== */
+  .sec{padding:84px 0;position:relative}
+  .sec.alt{background:var(--bg-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:44px;flex-wrap:wrap}
+  .sec-head .l{display:flex;flex-direction:column}
+  .sec-head .no{font-size:11.5px;letter-spacing:3px;color:var(--red);font-weight:700;margin-bottom:10px}
+  .sec-head h2{font-size:clamp(24px,2.9vw,34px);font-weight:900;letter-spacing:-.8px;line-height:1.2}
+  .sec-head p{font-size:14.5px;color:var(--sub);max-width:400px}
+  .rule{height:1px;background:linear-gradient(90deg,var(--line-2),transparent)}
+
+  /* ===== 截图墙 ===== */
+  .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .shot{
+    border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card);
+    cursor:zoom-in;transition:transform .2s,border-color .2s,box-shadow .2s
+  }
+  .shot:hover{transform:translateY(-4px);border-color:rgba(255,138,61,.45);box-shadow:0 24px 50px rgba(0,0,0,.55)}
+  .shot .bar{
+    display:flex;align-items:center;gap:7px;padding:9px 13px;border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,.02)
+  }
+  .shot .bar s{width:8px;height:8px;border-radius:50%;text-decoration:none;flex:none}
+  .shot .bar .d1{background:#ff5f57}.shot .bar .d2{background:#febc2e}.shot .bar .d3{background:#28c840}
+  .shot .bar span{font-size:11.5px;color:var(--mute);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shot img{width:100%;background:#0f1116}
+
+  /* ===== 版本卡 ===== */
+  .ver-wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:20px;align-items:stretch}
+  .ver-card{
+    position:relative;border-radius:18px;padding:30px 30px 26px;overflow:hidden;
+    background:
+      radial-gradient(120% 140% at 100% 0%,rgba(244,67,60,.16),transparent 58%),
+      linear-gradient(180deg,#15181f,#101219);
+    border:1px solid var(--line-2)
+  }
+  .ver-card .row1{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+  .ver-card .vnum{
+    font-size:12px;font-weight:800;letter-spacing:1px;padding:5px 11px;border-radius:7px;
+    background:rgba(244,67,60,.16);color:#ffb199;border:1px solid rgba(244,67,60,.3)
+  }
+  .ver-card .vname{font-size:13px;color:var(--sub)}
+  .ver-card h3{font-size:23px;font-weight:900;letter-spacing:-.5px;margin-bottom:10px}
+  .ver-card .desc{font-size:14px;color:var(--sub);margin-bottom:22px;max-width:520px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12.5px;color:var(--sub)
+  }
+  .chip b{color:var(--ink);font-weight:600}
+  .ver-card .go{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    border-top:1px solid var(--line);padding-top:20px
+  }
+  .ver-card .go .hint{font-size:12px;color:var(--mute);max-width:300px;line-height:1.6}
+
+  .log-card{
+    border-radius:18px;padding:26px 24px;background:var(--card);border:1px solid var(--line);
+    display:flex;flex-direction:column
+  }
+  .log-card .t{font-size:11.5px;letter-spacing:2.6px;color:var(--cyan);font-weight:700;margin-bottom:18px}
+  .log-list{list-style:none;display:grid;gap:14px;margin-bottom:auto}
+  .log-list li{display:flex;gap:10px;font-size:13.5px;color:var(--sub);line-height:1.65}
+  .log-list li s{flex:none;width:5px;height:5px;border-radius:50%;background:var(--red);margin-top:9px;text-decoration:none}
+  .log-card .meta{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+
+  /* ===== 内容版块 ===== */
+  .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .cat{
+    display:flex;align-items:flex-start;gap:14px;padding:20px;border-radius:13px;
+    background:var(--card);border:1px solid var(--line);transition:border-color .18s,background .18s
+  }
+  .cat:hover{border-color:var(--line-2);background:var(--card-2)}
+  .cat .idx{
+    font-size:12px;font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums;flex:none;padding-top:2px
+  }
+  .cat .body{display:flex;flex-direction:column;gap:3px}
+  .cat .body b{font-size:15px;font-weight:700}
+  .cat .body p{font-size:12.5px;color:var(--sub);line-height:1.6}
+
+  /* ===== 三步 ===== */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  .step{position:relative;padding:0 28px 0 0}
+  .step+.step{padding-left:28px;border-left:1px solid var(--line)}
+  .step:last-child{padding-right:0}
+  .step .k{
+    display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;
+    background:rgba(244,67,60,.14);border:1px solid rgba(244,67,60,.3);
+    color:#ffb199;font-size:12.5px;font-weight:800;margin-bottom:16px
+  }
+  .step h4{font-size:16.5px;font-weight:700;margin-bottom:8px}
+  .step p{font-size:13.5px;color:var(--sub)}
+
+  /* ===== FAQ ===== */
+  .faq{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}
+  .q{padding:24px 0;border-top:1px solid var(--line)}
+  .q h4{font-size:15.5px;font-weight:700;margin-bottom:8px;display:flex;gap:8px}
+  .q h4 s{color:var(--red);text-decoration:none;flex:none}
+  .q p{font-size:13.5px;color:var(--sub)}
+
+  /* ===== 页脚 ===== */
+  footer{border-top:1px solid var(--line);padding:34px 0 40px;background:var(--bg-2)}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  .foot .l{display:flex;flex-direction:column;gap:4px}
+  .foot .l b{font-size:14px;font-weight:700}
+  .foot .l span{font-size:12px;color:var(--mute)}
+  .foot .r{display:flex;align-items:center;gap:18px;font-size:12.5px;color:var(--mute)}
+  .foot .r a:hover{color:var(--ink)}
+
+  /* ===== 灯箱 ===== */
+  .lightbox{
+    position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;
+    background:rgba(4,5,8,.94);padding:32px;backdrop-filter:blur(4px)
+  }
+  .lightbox.on{display:flex}
+  .lightbox img{max-width:94vw;max-height:88vh;border-radius:12px;border:1px solid var(--line-2);
+    box-shadow:0 40px 100px rgba(0,0,0,.9)}
+  .lightbox .x{
+    position:absolute;top:22px;right:26px;width:38px;height:38px;border-radius:50%;
+    border:1px solid var(--line-2);background:rgba(255,255,255,.06);color:#fff;
+    font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center
+  }
+
+  /* ===== 响应式 ===== */
+  @media (max-width:980px){
+    .hero-in{grid-template-columns:1fr;gap:44px}
+    .stage .peek{position:static;width:100%;margin-top:14px}
+    .float-tag{left:8px;top:12px}
+    .shots{grid-template-columns:1fr 1fr}
+    .ver-wrap{grid-template-columns:1fr}
+    .cats{grid-template-columns:1fr 1fr}
+    .menu{display:none}
+    .sec{padding:60px 0}
+  }
+  @media (max-width:620px){
+    .shell{width:calc(100% - 36px)}
+    .shots{grid-template-columns:1fr}
+    .cats{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr;gap:26px}
+    .step{padding:0!important;border:0!important}
+    .faq{grid-template-columns:1fr}
+    .stats .s{padding-right:18px;margin-right:18px}
+    .btn-main,.btn-sub{width:100%;justify-content:center}
+    .ver-card{padding:24px 20px}
+    h1{letter-spacing:-.8px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 顶栏 ===== -->
+<div class="top">
+  <div class="shell top-in">
+    <a class="logo" href="#top">
+      <span class="mark">共</span>
+      <span class="txt"><b>共和国影视</b><i>GUIHEGUO TV</i></span>
+    </a>
+    <nav class="menu">
+      <a href="#shots">界面预览</a>
+      <a href="#download">下载</a>
+      <a href="#catalog">内容版块</a>
+      <a href="#help">常见问题</a>
+    </nav>
+    <a class="dl-sm" href="https://github.com/ShenHai-Git/gongheguo-yingshi/releases/download/v1.0.2/-1.0.2-.exe">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+      <span>下载 v1.0.2</span>
+    </a>
+  </div>
+</div>
+
+<!-- ===== Hero ===== -->
+<div class="hero" id="top">
+  <div class="shell hero-in">
+    <div class="hero-copy">
+      <div class="eyebrow"><s></s>Windows 客户端 · v1.0.2 · 无需注册</div>
+      <h1>把整座<br><em>影视片库</em>装进桌面</h1>
+      <p class="lead">国剧、日剧、美剧、韩剧、番剧、剧场版、海外剧与豆瓣电影，按题材分栏整理。打开客户端，选一部，点播放，就这么两步。</p>
+      <div class="cta">
+        <a class="btn-main" href="https://github.com/ShenHai-Git/gongheguo-yingshi/releases/download/v1.0.2/-1.0.2-.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+          <span>下载 Windows 版</span>
+        </a>
+        <a class="btn-sub" href="#shots"><span>先看界面</span></a>
+      </div>
+      <div class="stats">
+        <div class="s"><span>当前版本</span><b>1.0.2</b></div>
+        <div class="s"><span>适用系统</span><b>Win 10 / 11</b></div>
+        <div class="s"><span>界面语言</span><b>简体中文</b></div>
+        <div class="s"><span>费用</span><b>免费</b></div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="float-tag"><s></s><span>更新至 1.0.2</span></div>
+      <div class="frame" data-zoom="home.png">
+        <img src="home.png" alt="共和国影视首页界面：轮播主视觉、完结佳作与正在热播">
+      </div>
+      <div class="peek" data-zoom="kr-drama.png">
+        <img src="kr-drama.png" alt="共和国影视韩剧分类界面">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 界面预览 ===== -->
+<section class="sec alt" id="shots">
+  <div class="shell">
+    <div class="sec-head">
+      <div class="l">
+        <span class="no">01 — 界面</span>
+        <h2>三张图看清它的样子</h2>
+      </div>
+      <p>深色底、左侧分类栏、右侧封面墙。首页、国剧、韩剧三个入口，点开大图看细节。</p>
+    </div>
+    <div class="shots">
+      <figure class="shot" data-zoom="home.png">
+        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>首页 · 正在热播</span></div>
+        <img src="home.png" alt="首页：轮播焦点、完结佳作榜单与正在热播封面墙">
+      </figure>
+      <figure class="shot" data-zoom="cn-drama.png">
+        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>国剧 · 更新进度</span></div>
+        <img src="cn-drama.png" alt="国剧分类：封面卡带全集数与主演信息">
+      </figure>
+      <figure class="shot" data-zoom="kr-drama.png">
+        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>韩剧 · 评分与简介</span></div>
+        <img src="kr-drama.png" alt="韩剧分类：悬停显示评分、简介与立即播放">
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 下载 ===== -->
+<section class="sec" id="download">
+  <div class="shell">
+    <div class="sec-head">
+      <div class="l">
+        <span class="no">02 — 下载</span>
+        <h2>一个安装包，双击就能用</h2>
+      </div>
+      <p>安装包已放在 GitHub，浏览器提示「不常见的下载」时选择保留即可。</p>
+    </div>
+
+    <div class="ver-wrap">
+      <div class="ver-card">
+        <div class="row1">
+          <span class="vnum">v1.0.2</span>
+          <span class="vname">Windows 桌面版 · 64 位</span>
+        </div>
+        <h3>共和国影视 · 完整安装包</h3>
+        <p class="desc">收录国剧、日剧、美剧、韩剧、番剧、剧场版、海外剧与豆瓣电影，支持搜索、分类浏览与在线播放。</p>
+        <div class="chips">
+          <span class="chip">系统 <b>Windows 10 / 11</b></span>
+          <span class="chip">语言 <b>简体中文</b></span>
+          <span class="chip">授权 <b>免费使用</b></span>
+          <span class="chip">升级 <b>覆盖安装</b></span>
+        </div>
+        <div class="go">
+          <a class="btn-main" href="https://github.com/ShenHai-Git/gongheguo-yingshi/releases/download/v1.0.2/-1.0.2-.exe">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+            <span>下载安装包</span>
+          </a>
+          <p class="hint">下载后双击安装，完成后从桌面图标或开始菜单打开。更新版本在本页重新下载覆盖安装。</p>
+        </div>
+      </div>
+
+      <aside class="log-card">
+        <span class="t">CHANGELOG</span>
+        <ul class="log-list">
+          <li><s></s><span>新增取消下载：下载任务可以中途停掉，不用再等它跑完。</span></li>
+          <li><s></s><span>更新窗口改用软件图标，任务栏里一眼能认出来。</span></li>
+          <li><s></s><span>沿用 1.0.x 的分类浏览与在线播放，覆盖国剧到豆瓣电影全部栏目。</span></li>
+        </ul>
+        <div class="meta"><span>最新版本 1.0.2 · 适用于 Windows 桌面端</span></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 内容版块 ===== -->
+<section class="sec alt" id="catalog">
+  <div class="shell">
+    <div class="sec-head">
+      <div class="l">
+        <span class="no">03 — 内容</span>
+        <h2>九个栏目，按你平时追的方向分</h2>
+      </div>
+      <p>左侧栏固定分类，右侧封面墙随栏目切换，追更进度直接标在封面上。</p>
+    </div>
+    <div class="cats">
+      <div class="cat"><span class="idx">01</span><span class="body"><b>国剧</b><p>国产剧集按更新进度排列，封面直接标「更新至 N 集」或「全 N 集」。</p></span></div>
+      <div class="cat"><span class="idx">02</span><span class="body"><b>日剧</b><p>当季与经典日剧合集，主演信息列在封面下方，方便按演员找剧。</p></span></div>
+      <div class="cat"><span class="idx">03</span><span class="body"><b>美剧</b><p>分季管理的美剧库，追剧时按季数筛选，不会混在一起。</p></span></div>
+      <div class="cat"><span class="idx">04</span><span class="body"><b>韩剧</b><p>悬停封面即显示评分、简介与「立即播放」，不用点进详情页。</p></span></div>
+      <div class="cat"><span class="idx">05</span><span class="body"><b>番剧</b><p>新番与完结番分开标，每周更新节点一目了然。</p></span></div>
+      <div class="cat"><span class="idx">06</span><span class="body"><b>剧场版</b><p>动画与真人剧场版单列，长片不用在剧集里翻。</p></span></div>
+      <div class="cat"><span class="idx">07</span><span class="body"><b>海外剧</b><p>英剧、欧剧与其他地区剧集统一归到海外剧，按地区与年份浏览。</p></span></div>
+      <div class="cat"><span class="idx">08</span><span class="body"><b>豆瓣电影</b><p>以豆瓣榜单为线索挑片，评分高的作品集中在一块。</p></span></div>
+      <div class="cat"><span class="idx">09</span><span class="body"><b>最近更新</b><p>所有栏目当天新增的剧集汇总在这里，一次看完今天更新了什么。</p></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 三步 ===== -->
+<section class="sec">
+  <div class="shell">
+    <div class="sec-head">
+      <div class="l">
+        <span class="no">04 — 上手</span>
+        <h2>从下载到播放，三步</h2>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="k">1</span>
+        <h4>下载并安装</h4>
+        <p>点上方按钮拿到 exe，双击运行，按提示装完。若系统提示未知发布者，选「更多信息 → 仍要运行」。</p>
+      </div>
+      <div class="step">
+        <span class="k">2</span>
+        <h4>进栏目挑剧</h4>
+        <p>用左侧分类或顶部搜索框找到想看的作品，封面右下角标着更新进度。</p>
+      </div>
+      <div class="step">
+        <span class="k">3</span>
+        <h4>点播放</h4>
+        <p>悬停或进入详情后点「立即播放」，可切换清晰度，下载任务也能随时取消。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="sec alt" id="help">
+  <div class="shell">
+    <div class="sec-head">
+      <div class="l">
+        <span class="no">05 — 疑问</span>
+        <h2>安装前常问的几件事</h2>
+      </div>
+    </div>
+    <div class="faq">
+      <div class="q"><h4><s>Q</s><span>支持哪些系统？</span></h4><p>当前提供 Windows 10 / 11 64 位安装包，暂不支持 macOS 与 Linux，也没有手机端。</p></div>
+      <div class="q"><h4><s>Q</s><span>需要注册或登录吗？</span></h4><p>不需要。下载安装后直接可用，浏览、搜索、播放都不要求账号。</p></div>
+      <div class="q"><h4><s>Q</s><span>安装时提示「未知发布者」？</span></h4><p>这是未做商业签名的常见提示。点击「更多信息」，再选「仍要运行」继续安装即可。</p></div>
+      <div class="q"><h4><s>Q</s><span>怎么升级到新版本？</span></h4><p>回到本页下载最新安装包，直接覆盖安装，原有设置与记录会保留。</p></div>
+      <div class="q"><h4><s>Q</s><span>播放卡顿怎么办？</span></h4><p>先在播放器里切换更低的清晰度；仍然卡顿，多半是当前线路拥堵，换个时段或换部作品再试。</p></div>
+      <div class="q"><h4><s>Q</s><span>下载中的任务能停掉吗？</span></h4><p>可以。1.0.2 起支持取消下载，任务进行中直接点取消，不用等它跑完。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 页脚 ===== -->
+<footer>
+  <div class="shell foot">
+    <div class="l">
+      <b>共和国影视</b>
+      <span>© 2026 · Windows 影视客户端 · 当前版本 1.0.2</span>
+    </div>
+    <div class="r">
+      <a href="#shots">界面预览</a>
+      <a href="#download">下载</a>
+      <a href="https://github.com/ShenHai-Git/gongheguo-yingshi/releases" target="_blank" rel="noopener">历史版本</a>
+    </div>
+  </div>
+</footer>
+
+<!-- ===== 灯箱 ===== -->
+<div class="lightbox" id="lightbox">
+  <button class="x" id="lightboxClose" aria-label="关闭">✕</button>
+  <img id="lightboxImg" src="" alt="界面大图">
+</div>
+
+<script>
+  (function(){
+    var lb = document.getElementById('lightbox');
+    var lbImg = document.getElementById('lightboxImg');
+    document.querySelectorAll('[data-zoom]').forEach(function(el){
+      el.addEventListener('click', function(){
+        lbImg.src = el.getAttribute('data-zoom');
+        lb.classList.add('on');
+      });
+    });
+    function close(){ lb.classList.remove('on'); lbImg.src = ''; }
+    document.getElementById('lightboxClose').addEventListener('click', close);
+    lb.addEventListener('click', function(e){ if(e.target === lb) close(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+  })();
+</script>
+</body>
+</html>
