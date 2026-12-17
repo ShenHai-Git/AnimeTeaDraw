@@ -74,7 +74,8 @@
       radial-gradient(44% 52% at 18% 40%,rgba(244,67,60,.16),transparent 70%),
       radial-gradient(40% 46% at 78% 22%,rgba(73,197,232,.10),transparent 72%);
   }
-  .hero-in{position:relative;display:grid;grid-template-columns:1.06fr .94fr;gap:48px;align-items:center}
+  .hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:48px;align-items:center}
+  .hero-copy{min-width:0}
   .eyebrow{
     display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:999px;
     border:1px solid var(--line-2);background:rgba(255,255,255,.04);
@@ -117,7 +118,7 @@
   }
   .btn-ios svg{width:16px;height:16px;flex:none;opacity:.75}
   .btn-ios em{font-style:normal;font-size:11px;padding:2px 7px;border-radius:5px;
-    background:rgba(255,255,255,.07);color:#8b93a2;margin-left:2px}
+    background:rgba(255,255,255,.07);color:#8b93a2;margin-left:2px;white-space:nowrap;flex:none}
   /* 提示条 */
   .toast{
     position:fixed;left:50%;bottom:42px;transform:translate(-50%,18px);
@@ -306,8 +307,9 @@
 
   /* ===== 响应式 ===== */
   @media (max-width:980px){
-    .hero-in{grid-template-columns:1fr;gap:44px}
-    .stage .peek{position:static;width:100%;margin-top:14px}
+    .hero-in{grid-template-columns:minmax(0,1fr);gap:44px}
+    .lead{max-width:100%}
+    .stage .peek{position:static;width:150px;margin:16px auto 0}
     .float-tag{left:8px;top:12px}
     .shots{grid-template-columns:1fr 1fr}
     .ver-wrap{grid-template-columns:1fr}
@@ -323,7 +325,8 @@
     .step{padding:0!important;border:0!important}
     .faq{grid-template-columns:1fr}
     .stats .s{padding-right:18px;margin-right:18px}
-    .btn-main,.btn-sub{width:100%;justify-content:center}
+    .btn-main,.btn-sub,.btn-android,.btn-ios{width:100%;justify-content:center}
+    .shots.phones{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     .ver-card{padding:24px 20px}
     h1{letter-spacing:-.8px}
   }
