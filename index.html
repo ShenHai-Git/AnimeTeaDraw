@@ -74,7 +74,7 @@
       radial-gradient(44% 52% at 18% 40%,rgba(244,67,60,.16),transparent 70%),
       radial-gradient(40% 46% at 78% 22%,rgba(73,197,232,.10),transparent 72%);
   }
-  .hero-in{position:relative;display:grid;grid-template-columns:1.02fr .98fr;gap:52px;align-items:center}
+  .hero-in{position:relative;display:grid;grid-template-columns:1.06fr .94fr;gap:48px;align-items:center}
   .eyebrow{
     display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:999px;
     border:1px solid var(--line-2);background:rgba(255,255,255,.04);
@@ -89,10 +89,10 @@
     background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent
   }
   .lead{font-size:16.5px;color:var(--sub);max-width:520px;margin-bottom:32px}
-  .cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:34px}
+  .cta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:34px}
   .btn-main{
-    display:inline-flex;align-items:center;gap:10px;padding:15px 30px;border-radius:12px;
-    background:var(--grad);color:#fff;font-size:15.5px;font-weight:700;
+    display:inline-flex;align-items:center;gap:9px;padding:14px 24px;border-radius:12px;
+    background:var(--grad);color:#fff;font-size:15px;font-weight:700;
     box-shadow:0 16px 38px -10px rgba(244,67,60,.7);transition:transform .15s,filter .15s
   }
   .btn-main:hover{transform:translateY(-2px);filter:brightness(1.06)}
@@ -103,6 +103,30 @@
     font-size:14.5px;line-height:1.2;font-weight:600;color:var(--ink);transition:background .16s,border-color .16s
   }
   .btn-sub:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.28)}
+  .btn-android{
+    display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:12px;
+    background:linear-gradient(100deg,#2fbf71,#4ad991);color:#06240f;font-size:14.5px;font-weight:800;
+    box-shadow:0 14px 34px -12px rgba(58,214,133,.7);transition:transform .15s,filter .15s
+  }
+  .btn-android:hover{transform:translateY(-2px);filter:brightness(1.05)}
+  .btn-android svg{width:17px;height:17px;flex:none}
+  .btn-ios{
+    display:inline-flex;align-items:center;gap:8px;padding:14px 18px;border-radius:12px;
+    border:1px dashed rgba(255,255,255,.22);background:rgba(255,255,255,.02);
+    color:var(--mute);font-size:14px;font-weight:600;cursor:not-allowed;user-select:none
+  }
+  .btn-ios svg{width:16px;height:16px;flex:none;opacity:.75}
+  .btn-ios em{font-style:normal;font-size:11px;padding:2px 7px;border-radius:5px;
+    background:rgba(255,255,255,.07);color:#8b93a2;margin-left:2px}
+  /* 提示条 */
+  .toast{
+    position:fixed;left:50%;bottom:42px;transform:translate(-50%,18px);
+    max-width:min(460px,calc(100% - 40px));padding:13px 20px;border-radius:12px;z-index:300;
+    background:rgba(20,23,30,.96);border:1px solid var(--line-2);color:var(--ink);
+    font-size:13.5px;line-height:1.6;box-shadow:0 22px 48px rgba(0,0,0,.6);
+    opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;text-align:center
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
   .stats{display:flex;gap:0;border-top:1px solid var(--line);padding-top:24px;flex-wrap:wrap}
   .stats .s{padding-right:30px;margin-right:30px;border-right:1px solid var(--line)}
   .stats .s:last-child{border:0;margin:0;padding-right:0}
@@ -122,10 +146,15 @@
     background:linear-gradient(160deg,rgba(255,255,255,.07),transparent 42%)
   }
   .stage .peek{
-    position:absolute;right:-26px;bottom:-40px;width:41%;border-radius:14px;overflow:hidden;
-    border:1px solid var(--line-2);box-shadow:0 30px 60px rgba(0,0,0,.75)
+    position:absolute;right:-22px;bottom:-40px;width:132px;border-radius:16px;overflow:hidden;
+    border:1px solid var(--line-2);box-shadow:0 30px 60px rgba(0,0,0,.8);background:#0b0d12;
+    padding:4px
   }
-  .stage .peek img{width:100%}
+  .stage .peek img{width:100%;border-radius:12px;display:block}
+  .stage .peek .notch{
+    position:absolute;top:9px;left:50%;transform:translateX(-50%);
+    width:26px;height:3px;border-radius:2px;background:rgba(255,255,255,.35);z-index:2
+  }
   .float-tag{
     position:absolute;left:-14px;top:26px;display:flex;align-items:center;gap:8px;
     padding:8px 14px;border-radius:10px;background:rgba(18,21,28,.92);
@@ -147,6 +176,14 @@
 
   /* ===== 截图墙 ===== */
   .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .shots.phones{grid-template-columns:repeat(3,minmax(0,220px));justify-content:center;gap:22px}
+  .shots.phones .shot{cursor:zoom-in}
+  .shots.phones .shot img{aspect-ratio:9/19;object-fit:cover;object-position:top}
+  .cap-line{
+    display:flex;align-items:center;gap:10px;margin:38px 0 20px;
+    font-size:12px;letter-spacing:2.4px;color:var(--cyan);font-weight:700
+  }
+  .cap-line::after{content:"";flex:1;height:1px;background:var(--line)}
   .shot{
     border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card);
     cursor:zoom-in;transition:transform .2s,border-color .2s,box-shadow .2s
@@ -314,31 +351,39 @@
 <div class="hero" id="top">
   <div class="shell hero-in">
     <div class="hero-copy">
-      <div class="eyebrow"><s></s>Windows 客户端 · v1.0.2 · 无需注册</div>
-      <h1>把整座<br><em>影视片库</em>装进桌面</h1>
-      <p class="lead">国剧、日剧、美剧、韩剧、番剧、剧场版、海外剧与豆瓣电影，按题材分栏整理。打开客户端，选一部，点播放，就这么两步。</p>
+      <div class="eyebrow"><s></s>Windows / Android 双端 · v1.0.2 · 无需注册</div>
+      <h1>把整座<br><em>番剧库</em>装进桌面</h1>
+      <p class="lead">新番放送、大陆动漫、番组、剧场与每日更新时间表，一套内容两种装法：电脑装 exe，手机装 APK，进度各自独立。</p>
       <div class="cta">
-        <a class="btn-main" href="https://github.com/ShenHai-Git/AnimeTeaDraw/releases/latest">
+        <a class="btn-main" href="https://github.com/ShenHai-Git/AnimeTeaDraw/releases/download/v1.0.2/AnimeTeaDraw-1.0.2-x64.exe">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
           <span>下载 Windows 版</span>
         </a>
-        <a class="btn-sub" href="#shots"><span>先看界面</span></a>
+        <a class="btn-android" href="https://github.com/ShenHai-Git/AnimeTeaDraw/releases/download/v1.0.2/AnimeTeaDraw-1.0.2.apk">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h3l1.2 2.4h3.6L15 4h3l1.6 3.2c.9 1.6 1.4 3.4 1.4 5.4 0 4.1-3.6 7.4-8 7.4s-8-3.3-8-7.4c0-2 .5-3.8 1.4-5.4zM8.6 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm6.8 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+          <span>下载安卓版</span>
+        </a>
+        <span class="btn-ios" id="iosBtn" role="button" tabindex="0" aria-disabled="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.8-3.6.8-.8 0-1.9-1-3.2-.8-1.6 0-3.1 1-4 2.5-1.7 3-1.7 4.9-.1 1.3.9 2.2.5 2.2.2 0 .3-.5.8-1.2 1.2-1.3.7-.4 1.4-1.3 1.3-2.5-.1-1.6-1.2-2.6-2.2-3.1-1.1-.6-2.2-.7-3.2-.4z"/></svg>
+          <span>iOS 版</span><em>暂不支持</em>
+        </span>
       </div>
       <div class="stats">
         <div class="s"><span>当前版本</span><b>1.0.2</b></div>
-        <div class="s"><span>适用系统</span><b>Win 10 / 11</b></div>
+        <div class="s"><span>支持平台</span><b>Win · 安卓</b></div>
         <div class="s"><span>界面语言</span><b>简体中文</b></div>
         <div class="s"><span>费用</span><b>免费</b></div>
       </div>
     </div>
 
     <div class="stage">
-      <div class="float-tag"><s></s><span>更新至 1.0.2</span></div>
+      <div class="float-tag"><s></s><span>电脑 + 安卓 双端</span></div>
       <div class="frame" data-zoom="home.jpg">
-        <img src="home.jpg" alt="动漫茶绘首页界面：轮播主视觉、完结佳作与正在热播">
+        <img src="home.jpg" alt="动漫茶绘电脑版首页：轮播主视觉、完结佳作与正在热播">
       </div>
-      <div class="peek" data-zoom="kr-drama.jpg">
-        <img src="kr-drama.jpg" alt="动漫茶绘韩剧分类界面">
+      <div class="peek" data-zoom="mobile-home.jpg">
+        <span class="notch"></span>
+        <img src="mobile-home.jpg" alt="动漫茶绘手机版首页：推荐与大陆动漫">
       </div>
     </div>
   </div>
@@ -350,22 +395,40 @@
     <div class="sec-head">
       <div class="l">
         <span class="no">01 — 界面</span>
-        <h2>三张图看清它的样子</h2>
+        <h2>电脑一套，手机一套</h2>
       </div>
-      <p>深色底、左侧分类栏、右侧封面墙。首页、国剧、韩剧三个入口，点开大图看细节。</p>
+      <p>电脑端是横向三栏，手机端重排成底部导航。六张图都是软件真实截屏，点开看大图。</p>
     </div>
+
+    <div class="cap-line">DESKTOP · 电脑版</div>
     <div class="shots">
       <figure class="shot" data-zoom="home.jpg">
         <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>首页 · 正在热播</span></div>
-        <img src="home.jpg" alt="首页：轮播焦点、完结佳作榜单与正在热播封面墙">
+        <img src="home.jpg" alt="电脑版首页：轮播焦点、完结佳作榜单与正在热播封面墙">
       </figure>
       <figure class="shot" data-zoom="cn-drama.jpg">
         <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>国剧 · 更新进度</span></div>
-        <img src="cn-drama.jpg" alt="国剧分类：封面卡带全集数与主演信息">
+        <img src="cn-drama.jpg" alt="电脑版国剧分类：封面卡带全集数与主演信息">
       </figure>
       <figure class="shot" data-zoom="kr-drama.jpg">
         <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>韩剧 · 评分与简介</span></div>
-        <img src="kr-drama.jpg" alt="韩剧分类：悬停显示评分、简介与立即播放">
+        <img src="kr-drama.jpg" alt="电脑版韩剧分类：悬停显示评分、简介与立即播放">
+      </figure>
+    </div>
+
+    <div class="cap-line">ANDROID · 手机版</div>
+    <div class="shots phones">
+      <figure class="shot" data-zoom="mobile-home.jpg">
+        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>首页</span></div>
+        <img src="mobile-home.jpg" alt="手机版首页：推荐、新番放送与大陆动漫">
+      </figure>
+      <figure class="shot" data-zoom="mobile-schedule.jpg">
+        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>新片时间表</span></div>
+        <img src="mobile-schedule.jpg" alt="手机版新片时间表：周一到周日每天更新列表">
+      </figure>
+      <figure class="shot" data-zoom="mobile-catalog.jpg">
+        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>大陆动漫</span></div>
+        <img src="mobile-catalog.jpg" alt="手机版大陆动漫：题材、年份、季度与排序筛选">
       </figure>
     </div>
   </div>
@@ -379,18 +442,18 @@
         <span class="no">02 — 内容</span>
         <h2>九个栏目，按你平时追的方向分</h2>
       </div>
-      <p>左侧栏固定分类，右侧封面墙随栏目切换，追更进度直接标在封面上。</p>
+      <p>电脑端左侧栏固定分类，手机端收进底部四个入口，追更进度直接标在封面上。</p>
     </div>
     <div class="cats">
-      <div class="cat"><span class="idx">01</span><span class="body"><b>国剧</b><p>国产剧集按更新进度排列，封面直接标「更新至 N 集」或「全 N 集」。</p></span></div>
-      <div class="cat"><span class="idx">02</span><span class="body"><b>日剧</b><p>当季与经典日剧合集，主演信息列在封面下方，方便按演员找剧。</p></span></div>
-      <div class="cat"><span class="idx">03</span><span class="body"><b>美剧</b><p>分季管理的美剧库，追剧时按季数筛选，不会混在一起。</p></span></div>
-      <div class="cat"><span class="idx">04</span><span class="body"><b>韩剧</b><p>悬停封面即显示评分、简介与「立即播放」，不用点进详情页。</p></span></div>
-      <div class="cat"><span class="idx">05</span><span class="body"><b>番剧</b><p>新番与完结番分开标，每周更新节点一目了然。</p></span></div>
-      <div class="cat"><span class="idx">06</span><span class="body"><b>剧场版</b><p>动画与真人剧场版单列，长片不用在剧集里翻。</p></span></div>
-      <div class="cat"><span class="idx">07</span><span class="body"><b>海外剧</b><p>英剧、欧剧与其他地区剧集统一归到海外剧，按地区与年份浏览。</p></span></div>
-      <div class="cat"><span class="idx">08</span><span class="body"><b>豆瓣电影</b><p>以豆瓣榜单为线索挑片，评分高的作品集中在一块。</p></span></div>
-      <div class="cat"><span class="idx">09</span><span class="body"><b>最近更新</b><p>所有栏目当天新增的剧集汇总在这里，一次看完今天更新了什么。</p></span></div>
+      <div class="cat"><span class="idx">01</span><span class="body"><b>推荐</b><p>按播出时间与热度混排，打开就是今天值得点的几部。</p></span></div>
+      <div class="cat"><span class="idx">02</span><span class="body"><b>新番放送</b><p>当季新番集中放送，封面标「周一 23:45 更」「更新至 22 话」。</p></span></div>
+      <div class="cat"><span class="idx">03</span><span class="body"><b>大陆动漫</b><p>题材、年份、季度、排序四层筛选，几千部作品按条件收窄。</p></span></div>
+      <div class="cat"><span class="idx">04</span><span class="body"><b>番组</b><p>同一系列的多季与衍生归到一组，不用一部部去搜。</p></span></div>
+      <div class="cat"><span class="idx">05</span><span class="body"><b>剧场</b><p>剧场版与长片单列，放映版和 TV 版分得清清楚楚。</p></span></div>
+      <div class="cat"><span class="idx">06</span><span class="body"><b>新片时间表</b><p>周一到周日，每天更新哪几部、几点更新，一页看完。</p></span></div>
+      <div class="cat"><span class="idx">07</span><span class="body"><b>搜索</b><p>片名、番剧名、关键词直达，不用一层层点分类。</p></span></div>
+      <div class="cat"><span class="idx">08</span><span class="body"><b>任务</b><p>追更与下载任务集中在一处，进度可见，也能随时取消。</p></span></div>
+      <div class="cat"><span class="idx">09</span><span class="body"><b>我的</b><p>收藏、观看历史与播放记录，换设备重装也能找回来。</p></span></div>
     </div>
   </div>
 </section>
@@ -408,12 +471,12 @@
       <div class="step">
         <span class="k">1</span>
         <h4>下载并安装</h4>
-        <p>点上方按钮拿到 exe，双击运行，按提示装完。若系统提示未知发布者，选「更多信息 → 仍要运行」。</p>
+        <p>电脑下 exe 双击安装，弹出「未知发布者」选「更多信息 → 仍要运行」；手机下 APK，允许安装未知来源应用即可。</p>
       </div>
       <div class="step">
         <span class="k">2</span>
-        <h4>进栏目挑剧</h4>
-        <p>用左侧分类或顶部搜索框找到想看的作品，封面右下角标着更新进度。</p>
+        <h4>进栏目挑番</h4>
+        <p>用分类、新片时间表或搜索找到想看的作品，封面右下角标着更新到第几话。</p>
       </div>
       <div class="step">
         <span class="k">3</span>
@@ -427,7 +490,7 @@
       <ul>
         <li><s></s><span>新增取消下载：下载任务可以中途停掉，不用再等它跑完。</span></li>
         <li><s></s><span>更新窗口改用软件图标，任务栏里一眼能认出来。</span></li>
-        <li><s></s><span>沿用 1.0.x 的分类浏览与在线播放，覆盖国剧到豆瓣电影全部栏目。</span></li>
+        <li><s></s><span>安卓端补齐新片时间表与大陆动漫筛选，从新番追到剧场全部栏目。</span></li>
       </ul>
     </div>
   </div>
@@ -443,12 +506,12 @@
       </div>
     </div>
     <div class="faq">
-      <div class="q"><h4><s>Q</s><span>支持哪些系统？</span></h4><p>当前提供 Windows 10 / 11 64 位安装包，暂不支持 macOS 与 Linux。</p></div>
+      <div class="q"><h4><s>Q</s><span>支持哪些系统？</span></h4><p>提供 Windows 10 / 11 64 位安装包和安卓 APK（Android 8 及以上）；macOS 与 Linux 暂不支持。</p></div>
+      <div class="q"><h4><s>Q</s><span>有没有 iOS 版？</span></h4><p>暂时没有。iOS 版还需完成 IPA 打包与签名流程，目前尚未开放下载，页面上已标注「暂不支持」。</p></div>
+      <div class="q"><h4><s>Q</s><span>安卓怎么装？</span></h4><p>下载 APK 后点开，系统提示「未知来源」时，在设置里允许本次安装即可完成；装好后从桌面图标打开。</p></div>
       <div class="q"><h4><s>Q</s><span>需要注册或登录吗？</span></h4><p>不需要。下载安装后直接可用，浏览、搜索、播放都不要求账号。</p></div>
       <div class="q"><h4><s>Q</s><span>安装时提示「未知发布者」？</span></h4><p>这是未做商业签名的常见提示。点击「更多信息」，再选「仍要运行」继续安装即可。</p></div>
-      <div class="q"><h4><s>Q</s><span>怎么升级到新版本？</span></h4><p>回到本页下载最新安装包，直接覆盖安装，原有设置与记录会保留。</p></div>
-      <div class="q"><h4><s>Q</s><span>播放卡顿怎么办？</span></h4><p>先在播放器里切换更低的清晰度；仍然卡顿，多半是当前线路拥堵，换个时段或换部作品再试。</p></div>
-      <div class="q"><h4><s>Q</s><span>下载中的任务能停掉吗？</span></h4><p>可以。1.0.2 起支持取消下载，任务进行中直接点取消，不用等它跑完。</p></div>
+      <div class="q"><h4><s>Q</s><span>怎么升级到新版本？</span></h4><p>回到本页下载最新安装包，电脑直接覆盖安装，安卓覆盖安装后原有设置保留。</p></div>
     </div>
   </div>
 </section>
@@ -458,7 +521,7 @@
   <div class="shell foot">
     <div class="l">
       <b>动漫茶绘</b>
-      <span>© 2026 · Windows 影视客户端 · 当前版本 1.0.2</span>
+      <span>© 2026 · Windows / Android 客户端 · 当前版本 1.0.2</span>
     </div>
     <div class="r">
       <a href="#shots">界面预览</a>
@@ -474,6 +537,9 @@
   <img id="lightboxImg" src="" alt="界面大图">
 </div>
 
+<!-- ===== 提示条 ===== -->
+<div class="toast" id="toast"></div>
+
 <script>
   (function(){
     var lb = document.getElementById('lightbox');
@@ -488,6 +554,23 @@
     document.getElementById('lightboxClose').addEventListener('click', close);
     lb.addEventListener('click', function(e){ if(e.target === lb) close(); });
     document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+
+    var toast = document.getElementById('toast');
+    var timer = null;
+    function tip(msg){
+      toast.textContent = msg;
+      toast.classList.add('on');
+      clearTimeout(timer);
+      timer = setTimeout(function(){ toast.classList.remove('on'); }, 2600);
+    }
+    var ios = document.getElementById('iosBtn');
+    ['click','keydown'].forEach(function(ev){
+      ios.addEventListener(ev, function(e){
+        if(ev === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        tip('iOS 版暂不支持下载，目前只提供 Windows 版与安卓版。');
+      });
+    });
   })();
 </script>
 </body>
