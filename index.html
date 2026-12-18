@@ -3,16 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>动漫茶绘 · 免费影视桌面客户端下载</title>
-<meta name="description" content="动漫茶绘 1.0.2 官方下载。国剧、日剧、美剧、韩剧、番剧、剧场版与豆瓣电影，一个桌面客户端全部收进来。">
+<title>动漫茶绘 · 免费动漫客户端下载</title>
+<meta name="description" content="动漫茶绘 1.0.2 官方下载。新番放送、大陆动漫、番组、剧场与每日更新时间表，Windows 与安卓双端。">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
 <style>
   :root{
     --bg:#08090c;
-    --bg-2:#0d0f14;
-    --card:#12151c;
-    --card-2:#171b24;
+    --bg-2:#0c0e13;
     --line:rgba(255,255,255,.09);
     --line-2:rgba(255,255,255,.16);
     --ink:#f2f4f8;
@@ -20,315 +18,185 @@
     --mute:#6b7484;
     --red:#f4433c;
     --orange:#ff8a3d;
-    --cyan:#49c5e8;
     --grad:linear-gradient(100deg,#f4433c,#ff8a3d);
+    --grad-btn:linear-gradient(100deg,#ef3d36,#ff7b34);
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{
     font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-    background:var(--bg);color:var(--ink);line-height:1.7;
-    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+    background:var(--bg);color:var(--ink);line-height:1.75;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden
   }
   a{color:inherit;text-decoration:none}
   img{display:block;max-width:100%}
-  .shell{width:min(1180px,calc(100% - 48px));margin:0 auto}
+  .shell{width:min(1080px,calc(100% - 48px));margin:0 auto}
 
   /* ===== 顶栏 ===== */
   .top{
-    position:sticky;top:0;z-index:80;
-    background:rgba(8,9,12,.82);
-    backdrop-filter:saturate(160%) blur(16px);
-    border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:80;background:rgba(8,9,12,.85);
+    backdrop-filter:saturate(160%) blur(16px);border-bottom:1px solid var(--line)
   }
-  .top-in{display:flex;align-items:center;gap:16px;height:64px}
+  .top-in{display:flex;align-items:center;gap:16px;height:62px}
   .logo{display:flex;align-items:center;gap:10px}
   .logo .avatar{
-    width:34px;height:34px;border-radius:10px;flex:none;object-fit:cover;
-    border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 16px rgba(73,197,232,.22)
+    width:32px;height:32px;border-radius:9px;flex:none;object-fit:cover;
+    border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 16px rgba(73,197,232,.2)
   }
   .logo .txt{display:flex;flex-direction:column;line-height:1.1}
   .logo .txt b{font-size:15px;font-weight:800;letter-spacing:.5px}
   .logo .txt i{font-style:normal;font-size:9px;letter-spacing:2.4px;color:var(--mute)}
-  .menu{display:flex;align-items:center;gap:26px;margin-left:auto;font-size:14px}
-  .menu a{color:var(--sub);transition:color .16s;position:relative}
+  .menu{display:flex;align-items:center;gap:24px;margin-left:auto;font-size:13.5px}
+  .menu a{color:var(--sub);transition:color .16s}
   .menu a:hover{color:var(--ink)}
-  .menu a::after{
-    content:"";position:absolute;left:0;right:0;bottom:-22px;height:2px;
-    background:var(--grad);opacity:0;transition:opacity .2s
-  }
-  .menu a:hover::after{opacity:1}
   .ver-tag{
-    display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;flex:none;
+    display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;flex:none;
     border:1px solid var(--line-2);background:rgba(255,255,255,.04);
-    font-size:12.5px;font-weight:600;color:#ffc9a1;letter-spacing:.3px
+    font-size:12px;font-weight:600;color:#ffc9a1
   }
   .ver-tag s{width:6px;height:6px;border-radius:50%;background:#42d392;text-decoration:none;flex:none;
-    box-shadow:0 0 0 3px rgba(66,211,146,.16)}
+    box-shadow:0 0 0 3px rgba(66,211,146,.15)}
 
   /* ===== Hero ===== */
-  .hero{position:relative;padding:72px 0 56px;overflow:hidden}
+  .hero{position:relative;padding:70px 0 58px;overflow:hidden;border-bottom:1px solid var(--line)}
   .hero::before{
-    content:"";position:absolute;inset:-180px 0 auto 0;height:640px;pointer-events:none;
-    background:
-      radial-gradient(44% 52% at 18% 40%,rgba(244,67,60,.16),transparent 70%),
-      radial-gradient(40% 46% at 78% 22%,rgba(73,197,232,.10),transparent 72%);
+    content:"";position:absolute;inset:-200px 0 auto 0;height:560px;pointer-events:none;
+    background:radial-gradient(46% 54% at 22% 44%,rgba(244,67,60,.14),transparent 72%),
+               radial-gradient(38% 44% at 82% 18%,rgba(73,197,232,.08),transparent 74%)
   }
-  .hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:48px;align-items:center}
-  .hero-copy{min-width:0}
+  .hero-in{position:relative;max-width:800px}
   .eyebrow{
     display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:999px;
     border:1px solid var(--line-2);background:rgba(255,255,255,.04);
-    font-size:12px;color:#ffc9a1;letter-spacing:.5px;margin-bottom:22px
+    font-size:12px;color:#ffc9a1;letter-spacing:.4px;margin-bottom:22px
   }
-  .eyebrow s{width:5px;height:5px;border-radius:50%;background:#ff8a3d;text-decoration:none;flex:none}
-  h1{
-    font-size:clamp(34px,4.4vw,58px);line-height:1.12;font-weight:900;letter-spacing:-1.4px;margin-bottom:20px
-  }
+  .eyebrow s{width:5px;height:5px;border-radius:50%;background:var(--orange);text-decoration:none;flex:none}
+  h1{font-size:clamp(32px,4.2vw,54px);line-height:1.14;font-weight:900;letter-spacing:-1.3px;margin-bottom:20px}
   h1 em{
-    font-style:normal;
-    background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent
+    font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent
   }
-  .lead{font-size:16.5px;color:var(--sub);max-width:520px;margin-bottom:32px}
-  .cta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:34px}
-  .btn-main{
-    display:inline-flex;align-items:center;gap:9px;padding:14px 24px;border-radius:12px;
-    background:var(--grad);color:#fff;font-size:15px;font-weight:700;
-    box-shadow:0 16px 38px -10px rgba(244,67,60,.7);transition:transform .15s,filter .15s
+  .lead{font-size:16.5px;color:var(--sub);max-width:670px;margin-bottom:34px}
+  .cta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:32px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:14px 26px;border-radius:11px;border:1px solid transparent;
+    background:var(--grad-btn);color:#fff;font-size:15px;font-weight:700;letter-spacing:.2px;
+    box-shadow:0 14px 32px -12px rgba(239,61,54,.85);
+    transition:transform .15s,filter .15s;cursor:pointer
   }
-  .btn-main:hover{transform:translateY(-2px);filter:brightness(1.06)}
-  .btn-main svg{width:18px;height:18px;flex:none}
-  .btn-sub{
-    display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:15px 24px;border-radius:12px;
-    border:1px solid var(--line-2);background:rgba(255,255,255,.03);
-    font-size:14.5px;line-height:1.2;font-weight:600;color:var(--ink);transition:background .16s,border-color .16s
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+  .btn svg{width:17px;height:17px;flex:none}
+  .btn.soon{cursor:not-allowed;box-shadow:none;opacity:.94}
+  .btn.soon:hover{transform:none;filter:none}
+  .btn .tagnew{
+    font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:4px;
+    background:rgba(0,0,0,.22);color:#ffe2d0;letter-spacing:.2px;white-space:nowrap
   }
-  .btn-sub:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.28)}
-  .btn-android{
-    display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:12px;
-    background:linear-gradient(100deg,#2fbf71,#4ad991);color:#06240f;font-size:14.5px;font-weight:800;
-    box-shadow:0 14px 34px -12px rgba(58,214,133,.7);transition:transform .15s,filter .15s
-  }
-  .btn-android:hover{transform:translateY(-2px);filter:brightness(1.05)}
-  .btn-android svg{width:17px;height:17px;flex:none}
-  .btn-ios{
-    display:inline-flex;align-items:center;gap:8px;padding:14px 18px;border-radius:12px;
-    border:1px dashed rgba(255,255,255,.22);background:rgba(255,255,255,.02);
-    color:var(--mute);font-size:14px;font-weight:600;cursor:not-allowed;user-select:none
-  }
-  .btn-ios svg{width:16px;height:16px;flex:none;opacity:.75}
-  .btn-ios em{font-style:normal;font-size:11px;padding:2px 7px;border-radius:5px;
-    background:rgba(255,255,255,.07);color:#8b93a2;margin-left:2px;white-space:nowrap;flex:none}
-  /* 提示条 */
-  .toast{
-    position:fixed;left:50%;bottom:42px;transform:translate(-50%,18px);
-    max-width:min(460px,calc(100% - 40px));padding:13px 20px;border-radius:12px;z-index:300;
-    background:rgba(20,23,30,.96);border:1px solid var(--line-2);color:var(--ink);
-    font-size:13.5px;line-height:1.6;box-shadow:0 22px 48px rgba(0,0,0,.6);
-    opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;text-align:center
-  }
-  .toast.on{opacity:1;transform:translate(-50%,0)}
-  .stats{display:flex;gap:0;border-top:1px solid var(--line);padding-top:24px;flex-wrap:wrap}
-  .stats .s{padding-right:30px;margin-right:30px;border-right:1px solid var(--line)}
-  .stats .s:last-child{border:0;margin:0;padding-right:0}
-  .stats .s span{display:block;font-size:11.5px;color:var(--mute);letter-spacing:.6px;margin-bottom:4px}
-  .stats .s b{font-size:19px;font-weight:800;letter-spacing:-.3px}
+  .meta{display:flex;flex-wrap:wrap;gap:0;border-top:1px solid var(--line);padding-top:22px}
+  .meta .m{padding-right:28px;margin-right:28px;border-right:1px solid var(--line)}
+  .meta .m:last-child{border:0;margin:0;padding:0}
+  .meta .m span{display:block;font-size:11.5px;color:var(--mute);letter-spacing:.6px;margin-bottom:3px}
+  .meta .m b{font-size:18px;font-weight:800}
 
-  /* Hero 画面 */
-  .stage{position:relative}
-  .stage .frame{
-    border-radius:16px;overflow:hidden;border:1px solid var(--line-2);
-    box-shadow:0 46px 90px rgba(0,0,0,.75),0 0 0 6px rgba(255,255,255,.02);
-    background:#101216;position:relative
-  }
-  .stage .frame img{width:100%}
-  .stage .frame::after{
-    content:"";position:absolute;inset:0;pointer-events:none;
-    background:linear-gradient(160deg,rgba(255,255,255,.07),transparent 42%)
-  }
-  .stage .peek{
-    position:absolute;right:-22px;bottom:-40px;width:132px;border-radius:16px;overflow:hidden;
-    border:1px solid var(--line-2);box-shadow:0 30px 60px rgba(0,0,0,.8);background:#0b0d12;
-    padding:4px
-  }
-  .stage .peek img{width:100%;border-radius:12px;display:block}
-  .stage .peek .notch{
-    position:absolute;top:9px;left:50%;transform:translateX(-50%);
-    width:26px;height:3px;border-radius:2px;background:rgba(255,255,255,.35);z-index:2
-  }
-  .float-tag{
-    position:absolute;left:-14px;top:26px;display:flex;align-items:center;gap:8px;
-    padding:8px 14px;border-radius:10px;background:rgba(18,21,28,.92);
-    border:1px solid var(--line-2);font-size:12px;color:#ffd0b3;
-    box-shadow:0 14px 30px rgba(0,0,0,.5);backdrop-filter:blur(6px)
-  }
-  .float-tag s{width:6px;height:6px;border-radius:50%;background:#42d392;text-decoration:none;flex:none;
-    box-shadow:0 0 0 3px rgba(66,211,146,.18)}
+  /* ===== 通用区块 ===== */
+  .sec{padding:74px 0;border-bottom:1px solid var(--line)}
+  .sec.alt{background:var(--bg-2)}
+  .sec-head{margin-bottom:38px;max-width:760px}
+  .sec-head .no{display:block;font-size:11.5px;letter-spacing:3px;color:var(--red);font-weight:700;margin-bottom:10px}
+  .sec-head h2{font-size:clamp(22px,2.7vw,30px);font-weight:900;letter-spacing:-.7px;line-height:1.3;margin-bottom:10px}
+  .sec-head p{font-size:14.5px;color:var(--sub)}
+  .prose p{font-size:15px;color:#c3cad6;margin-bottom:16px;max-width:780px}
+  .prose p b{color:var(--ink);font-weight:700}
+  .prose p:last-child{margin-bottom:0}
 
-  /* ===== 区块骨架 ===== */
-  .sec{padding:84px 0;position:relative}
-  .sec.alt{background:var(--bg-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:44px;flex-wrap:wrap}
-  .sec-head .l{display:flex;flex-direction:column}
-  .sec-head .no{font-size:11.5px;letter-spacing:3px;color:var(--red);font-weight:700;margin-bottom:10px}
-  .sec-head h2{font-size:clamp(24px,2.9vw,34px);font-weight:900;letter-spacing:-.8px;line-height:1.2}
-  .sec-head p{font-size:14.5px;color:var(--sub);max-width:400px}
-  .rule{height:1px;background:linear-gradient(90deg,var(--line-2),transparent)}
+  /* 段落要点 */
+  .points{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+          border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:30px}
+  .points .p{background:var(--bg);padding:20px 20px 22px}
+  .points .p span{display:block;font-size:11px;letter-spacing:2.2px;color:var(--mute);margin-bottom:8px}
+  .points .p b{display:block;font-size:15px;font-weight:700;margin-bottom:6px}
+  .points .p p{font-size:13px;color:var(--sub);line-height:1.7}
 
-  /* ===== 截图墙 ===== */
-  .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-  .shots.phones{grid-template-columns:repeat(3,minmax(0,220px));justify-content:center;gap:22px}
-  .shots.phones .shot{cursor:zoom-in}
-  .shots.phones .shot img{aspect-ratio:9/19;object-fit:cover;object-position:top}
-  .cap-line{
-    display:flex;align-items:center;gap:10px;margin:38px 0 20px;
-    font-size:12px;letter-spacing:2.4px;color:var(--cyan);font-weight:700
+  /* 栏目清单 */
+  .list{border-top:1px solid var(--line)}
+  .row{
+    display:grid;grid-template-columns:64px 150px 1fr;gap:18px;align-items:baseline;
+    padding:17px 4px;border-bottom:1px solid var(--line);transition:background .15s
   }
-  .cap-line::after{content:"";flex:1;height:1px;background:var(--line)}
-  .shot{
-    border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card);
-    cursor:zoom-in;transition:transform .2s,border-color .2s,box-shadow .2s
-  }
-  .shot:hover{transform:translateY(-4px);border-color:rgba(255,138,61,.45);box-shadow:0 24px 50px rgba(0,0,0,.55)}
-  .shot .bar{
-    display:flex;align-items:center;gap:7px;padding:9px 13px;border-bottom:1px solid var(--line);
-    background:rgba(255,255,255,.02)
-  }
-  .shot .bar s{width:8px;height:8px;border-radius:50%;text-decoration:none;flex:none}
-  .shot .bar .d1{background:#ff5f57}.shot .bar .d2{background:#febc2e}.shot .bar .d3{background:#28c840}
-  .shot .bar span{font-size:11.5px;color:var(--mute);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .shot img{width:100%;background:#0f1116}
+  .row:hover{background:rgba(255,255,255,.025)}
+  .row .n{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .row .k{font-size:15.5px;font-weight:700}
+  .row .d{font-size:13.5px;color:var(--sub)}
 
-  /* ===== 版本卡 ===== */
-  .ver-wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:20px;align-items:stretch}
-  .ver-card{
-    position:relative;border-radius:18px;padding:30px 30px 26px;overflow:hidden;
-    background:
-      radial-gradient(120% 140% at 100% 0%,rgba(244,67,60,.16),transparent 58%),
-      linear-gradient(180deg,#15181f,#101219);
-    border:1px solid var(--line-2)
-  }
-  .ver-card .row1{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
-  .ver-card .vnum{
-    font-size:12px;font-weight:800;letter-spacing:1px;padding:5px 11px;border-radius:7px;
-    background:rgba(244,67,60,.16);color:#ffb199;border:1px solid rgba(244,67,60,.3)
-  }
-  .ver-card .vname{font-size:13px;color:var(--sub)}
-  .ver-card h3{font-size:23px;font-weight:900;letter-spacing:-.5px;margin-bottom:10px}
-  .ver-card .desc{font-size:14px;color:var(--sub);margin-bottom:22px;max-width:520px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
-  .chip{
-    display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;
-    background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12.5px;color:var(--sub)
-  }
-  .chip b{color:var(--ink);font-weight:600}
-  .ver-card .go{
-    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
-    border-top:1px solid var(--line);padding-top:20px
-  }
-  .ver-card .go .hint{font-size:12px;color:var(--mute);max-width:300px;line-height:1.6}
+  /* 双端对比 */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .col{border:1px solid var(--line);border-radius:12px;padding:24px 24px 22px;background:var(--bg)}
+  .col .h{display:flex;align-items:center;gap:9px;margin-bottom:16px}
+  .col .h b{font-size:16px;font-weight:800}
+  .col .h span{font-size:11.5px;color:var(--mute);letter-spacing:1.6px}
+  .col ul{list-style:none;display:grid;gap:10px}
+  .col li{display:flex;gap:9px;font-size:13.5px;color:#c3cad6;line-height:1.7}
+  .col li s{flex:none;width:5px;height:5px;border-radius:50%;background:var(--orange);margin-top:9px;text-decoration:none}
+  .col .foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
 
-  .log-card{
-    border-radius:18px;padding:26px 24px;background:var(--card);border:1px solid var(--line);
-    display:flex;flex-direction:column
+  /* 安装步骤 */
+  .step{
+    display:grid;grid-template-columns:44px 1fr;gap:18px;padding:20px 4px;
+    border-bottom:1px solid var(--line)
   }
-  .log-card .t{font-size:11.5px;letter-spacing:2.6px;color:var(--cyan);font-weight:700;margin-bottom:18px}
-  .log-list{list-style:none;display:grid;gap:14px;margin-bottom:auto}
-  .log-list li{display:flex;gap:10px;font-size:13.5px;color:var(--sub);line-height:1.65}
-  .log-list li s{flex:none;width:5px;height:5px;border-radius:50%;background:var(--red);margin-top:9px;text-decoration:none}
-  .log-card .meta{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
-
-  /* ===== 内容版块 ===== */
-  .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-  .cat{
-    display:flex;align-items:flex-start;gap:14px;padding:20px;border-radius:13px;
-    background:var(--card);border:1px solid var(--line);transition:border-color .18s,background .18s
+  .step:first-child{border-top:1px solid var(--line)}
+  .step .i{
+    width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    background:rgba(244,67,60,.13);border:1px solid rgba(244,67,60,.3);
+    color:#ffb199;font-size:12.5px;font-weight:800
   }
-  .cat:hover{border-color:var(--line-2);background:var(--card-2)}
-  .cat .idx{
-    font-size:12px;font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums;flex:none;padding-top:2px
-  }
-  .cat .body{display:flex;flex-direction:column;gap:3px}
-  .cat .body b{font-size:15px;font-weight:700}
-  .cat .body p{font-size:12.5px;color:var(--sub);line-height:1.6}
-
-  /* ===== 三步 ===== */
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
-  .step{position:relative;padding:0 28px 0 0}
-  .step+.step{padding-left:28px;border-left:1px solid var(--line)}
-  .step:last-child{padding-right:0}
-  .step .k{
-    display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;
-    background:rgba(244,67,60,.14);border:1px solid rgba(244,67,60,.3);
-    color:#ffb199;font-size:12.5px;font-weight:800;margin-bottom:16px
-  }
-  .step h4{font-size:16.5px;font-weight:700;margin-bottom:8px}
+  .step h4{font-size:15.5px;font-weight:700;margin-bottom:5px}
   .step p{font-size:13.5px;color:var(--sub)}
 
-  /* ===== 更新说明条 ===== */
-  .note-strip{
-    margin-top:38px;padding-top:24px;border-top:1px solid var(--line);
-    display:grid;grid-template-columns:190px 1fr;gap:22px
-  }
-  .note-strip .t{font-size:11.5px;letter-spacing:2.2px;color:var(--cyan);font-weight:700;padding-top:2px}
-  .note-strip ul{list-style:none;display:grid;gap:9px}
-  .note-strip li{display:flex;gap:10px;font-size:13.5px;color:var(--sub);line-height:1.65}
-  .note-strip li s{flex:none;width:5px;height:5px;border-radius:50%;background:var(--red);margin-top:9px;text-decoration:none}
-
-  /* ===== FAQ ===== */
-  .faq{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}
-  .q{padding:24px 0;border-top:1px solid var(--line)}
-  .q h4{font-size:15.5px;font-weight:700;margin-bottom:8px;display:flex;gap:8px}
+  /* FAQ */
+  .faq{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+  .q{padding:20px 0;border-top:1px solid var(--line)}
+  .q h4{display:flex;gap:8px;font-size:15px;font-weight:700;margin-bottom:7px}
   .q h4 s{color:var(--red);text-decoration:none;flex:none}
   .q p{font-size:13.5px;color:var(--sub)}
 
-  /* ===== 页脚 ===== */
-  footer{border-top:1px solid var(--line);padding:34px 0 40px;background:var(--bg-2)}
+  /* 页脚 */
+  footer{padding:32px 0 40px;border-top:1px solid var(--line);background:var(--bg-2)}
   .foot{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
-  .foot .l{display:flex;flex-direction:column;gap:4px}
+  .foot .l{display:flex;flex-direction:column;gap:3px}
   .foot .l b{font-size:14px;font-weight:700}
   .foot .l span{font-size:12px;color:var(--mute)}
-  .foot .r{display:flex;align-items:center;gap:18px;font-size:12.5px;color:var(--mute)}
+  .foot .r{display:flex;gap:18px;font-size:12.5px;color:var(--mute)}
   .foot .r a:hover{color:var(--ink)}
 
-  /* ===== 灯箱 ===== */
-  .lightbox{
-    position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;
-    background:rgba(4,5,8,.94);padding:32px;backdrop-filter:blur(4px)
+  /* 提示条 */
+  .toast{
+    position:fixed;left:50%;bottom:40px;transform:translate(-50%,16px);z-index:300;
+    max-width:min(460px,calc(100% - 40px));padding:12px 20px;border-radius:11px;
+    background:rgba(20,23,30,.97);border:1px solid var(--line-2);color:var(--ink);
+    font-size:13.5px;text-align:center;box-shadow:0 22px 46px rgba(0,0,0,.6);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s
   }
-  .lightbox.on{display:flex}
-  .lightbox img{max-width:94vw;max-height:88vh;border-radius:12px;border:1px solid var(--line-2);
-    box-shadow:0 40px 100px rgba(0,0,0,.9)}
-  .lightbox .x{
-    position:absolute;top:22px;right:26px;width:38px;height:38px;border-radius:50%;
-    border:1px solid var(--line-2);background:rgba(255,255,255,.06);color:#fff;
-    font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center
-  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
 
   /* ===== 响应式 ===== */
-  @media (max-width:980px){
-    .hero-in{grid-template-columns:minmax(0,1fr);gap:44px}
-    .lead{max-width:100%}
-    .stage .peek{position:static;width:150px;margin:16px auto 0}
-    .float-tag{left:8px;top:12px}
-    .shots{grid-template-columns:1fr 1fr}
-    .ver-wrap{grid-template-columns:1fr}
-    .cats{grid-template-columns:1fr 1fr}
+  @media (max-width:900px){
     .menu{display:none}
-    .sec{padding:60px 0}
-  }
-  @media (max-width:620px){
-    .shell{width:calc(100% - 36px)}
-    .shots{grid-template-columns:1fr}
-    .cats{grid-template-columns:1fr}
-    .steps{grid-template-columns:1fr;gap:26px}
-    .step{padding:0!important;border:0!important}
+    .points{grid-template-columns:1fr}
+    .duo{grid-template-columns:1fr}
     .faq{grid-template-columns:1fr}
-    .stats .s{padding-right:18px;margin-right:18px}
-    .btn-main,.btn-sub,.btn-android,.btn-ios{width:100%;justify-content:center}
-    .shots.phones{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-    .ver-card{padding:24px 20px}
-    h1{letter-spacing:-.8px}
+    .row{grid-template-columns:44px 1fr;gap:12px 14px}
+    .row .d{grid-column:2}
+    .sec{padding:56px 0}
+    .hero{padding:52px 0 46px}
+  }
+  @media (max-width:600px){
+    .shell{width:calc(100% - 36px)}
+    .cta{flex-direction:column;align-items:stretch}
+    .btn{width:100%}
+    .meta .m{padding-right:18px;margin-right:18px}
+    .meta .m b{font-size:16px}
   }
 </style>
 </head>
@@ -338,13 +206,15 @@
 <div class="top">
   <div class="shell top-in">
     <a class="logo" href="#top">
-      <img class="avatar" src="avatar.jpg" alt="动漫茶绘 头像">
+      <img class="avatar" src="avatar.jpg" alt="动漫茶绘 图标">
       <span class="txt"><b>动漫茶绘</b><i>DONGMAN CHAHUI</i></span>
     </a>
     <nav class="menu">
-      <a href="#shots">界面预览</a>
-      <a href="#catalog">内容版块</a>
-      <a href="#help">常见问题</a>
+      <a href="#about">关于</a>
+      <a href="#catalog">内容</a>
+      <a href="#platform">双端</a>
+      <a href="#install">安装</a>
+      <a href="#help">问答</a>
     </nav>
     <span class="ver-tag"><s></s>v1.0.2</span>
   </div>
@@ -352,169 +222,160 @@
 
 <!-- ===== Hero ===== -->
 <div class="hero" id="top">
-  <div class="shell hero-in">
-    <div class="hero-copy">
-      <div class="eyebrow"><s></s>Windows / Android 双端 · v1.0.2 · 无需注册</div>
-      <h1>把整座<br><em>番剧库</em>装进桌面</h1>
-      <p class="lead">新番放送、大陆动漫、番组、剧场与每日更新时间表，一套内容两种装法：电脑装 exe，手机装 APK，进度各自独立。</p>
+  <div class="shell">
+    <div class="hero-in">
+      <div class="eyebrow"><s></s>Windows 与安卓双端 · 免费 · 无需注册</div>
+      <h1>把整座<em>番剧库</em>，<br>装进桌面和口袋</h1>
+      <p class="lead">动漫茶绘是一个本地运行的动漫浏览与观看客户端。新番放送、大陆动漫、番组、剧场与每日更新时间表都在同一个窗口里，电脑装 exe，手机装 APK，两边进度各记各的。</p>
       <div class="cta">
-        <a class="btn-main" href="https://github.com/ShenHai-Git/AnimeTeaDraw/releases/download/v1.0.2/AnimeTeaDraw-1.0.2-x64.exe">
+        <a class="btn" href="https://github.com/ShenHai-Git/AnimeTeaDraw/releases/download/v1.0.2/AnimeTeaDraw-1.0.2-x64.exe">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
           <span>下载 Windows 版</span>
         </a>
-        <a class="btn-android" href="https://github.com/ShenHai-Git/AnimeTeaDraw/releases/download/v1.0.2/AnimeTeaDraw-1.0.2.apk">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h3l1.2 2.4h3.6L15 4h3l1.6 3.2c.9 1.6 1.4 3.4 1.4 5.4 0 4.1-3.6 7.4-8 7.4s-8-3.3-8-7.4c0-2 .5-3.8 1.4-5.4zM8.6 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm6.8 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+        <a class="btn" href="https://github.com/ShenHai-Git/AnimeTeaDraw/releases/download/v1.0.2/AnimeTeaDraw-1.0.2.apk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
           <span>下载安卓版</span>
         </a>
-        <span class="btn-ios" id="iosBtn" role="button" tabindex="0" aria-disabled="true">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.8-3.6.8-.8 0-1.9-1-3.2-.8-1.6 0-3.1 1-4 2.5-1.7 3-1.7 4.9-.1 1.3.9 2.2.5 2.2.2 0 .3-.5.8-1.2 1.2-1.3.7-.4 1.4-1.3 1.3-2.5-.1-1.6-1.2-2.6-2.2-3.1-1.1-.6-2.2-.7-3.2-.4z"/></svg>
-          <span>iOS 版</span><em>暂不支持</em>
+        <span class="btn soon" id="iosBtn" role="button" tabindex="0" aria-disabled="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+          <span>iOS 版</span><span class="tagnew">暂不支持</span>
         </span>
       </div>
-      <div class="stats">
-        <div class="s"><span>当前版本</span><b>1.0.2</b></div>
-        <div class="s"><span>支持平台</span><b>Win · 安卓</b></div>
-        <div class="s"><span>界面语言</span><b>简体中文</b></div>
-        <div class="s"><span>费用</span><b>免费</b></div>
-      </div>
-    </div>
-
-    <div class="stage">
-      <div class="float-tag"><s></s><span>电脑 + 安卓 双端</span></div>
-      <div class="frame" data-zoom="home.jpg">
-        <img src="home.jpg" alt="动漫茶绘电脑版首页：轮播主视觉、完结佳作与正在热播">
-      </div>
-      <div class="peek" data-zoom="mobile-home.jpg">
-        <span class="notch"></span>
-        <img src="mobile-home.jpg" alt="动漫茶绘手机版首页：推荐与大陆动漫">
+      <div class="meta">
+        <div class="m"><span>当前版本</span><b>1.0.2</b></div>
+        <div class="m"><span>支持平台</span><b>Windows · 安卓</b></div>
+        <div class="m"><span>界面语言</span><b>简体中文</b></div>
+        <div class="m"><span>费用</span><b>免费</b></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ===== 界面预览 ===== -->
-<section class="sec alt" id="shots">
+<!-- ===== 关于 ===== -->
+<section class="sec" id="about">
   <div class="shell">
     <div class="sec-head">
-      <div class="l">
-        <span class="no">01 — 界面</span>
-        <h2>电脑一套，手机一套</h2>
-      </div>
-      <p>电脑端是横向三栏，手机端重排成底部导航。六张图都是软件真实截屏，点开看大图。</p>
+      <span class="no">01 — 关于</span>
+      <h2>它到底做什么</h2>
+      <p>一句话：把分散在各处的番剧信息收拢到一个客户端里，按更新节奏排好，点开就能看。</p>
+    </div>
+    <div class="prose">
+      <p>动漫茶绘本身不生产内容，它做的是<b>把追番这件事整理清楚</b>。打开首页，先是今天值得点的几部；往下是当季新番正在放送的列表，封面右下角直接标着「周一 23:45 更」或者「更新至 22 话」，不用点进详情页猜进度。</p>
+      <p>再往下按地区与类型分流：大陆动漫按题材、年份、季度、排序四层筛选，几千部作品能一层层收窄到你想看的那几部；番组把同一系列的多季与衍生归在一起；剧场版与长篇单独成栏，不会和 TV 版混在一条列表里。</p>
+      <p>所有界面都在本地渲染，<b>不需要注册账号</b>，也不强求登录。搜索、分类浏览、播放与下载都在客户端内完成，关掉软件不留后台进程。</p>
     </div>
 
-    <div class="cap-line">DESKTOP · 电脑版</div>
-    <div class="shots">
-      <figure class="shot" data-zoom="home.jpg">
-        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>首页 · 正在热播</span></div>
-        <img src="home.jpg" alt="电脑版首页：轮播焦点、完结佳作榜单与正在热播封面墙">
-      </figure>
-      <figure class="shot" data-zoom="cn-drama.jpg">
-        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>国剧 · 更新进度</span></div>
-        <img src="cn-drama.jpg" alt="电脑版国剧分类：封面卡带全集数与主演信息">
-      </figure>
-      <figure class="shot" data-zoom="kr-drama.jpg">
-        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>韩剧 · 评分与简介</span></div>
-        <img src="kr-drama.jpg" alt="电脑版韩剧分类：悬停显示评分、简介与立即播放">
-      </figure>
-    </div>
-
-    <div class="cap-line">ANDROID · 手机版</div>
-    <div class="shots phones">
-      <figure class="shot" data-zoom="mobile-home.jpg">
-        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>首页</span></div>
-        <img src="mobile-home.jpg" alt="手机版首页：推荐、新番放送与大陆动漫">
-      </figure>
-      <figure class="shot" data-zoom="mobile-schedule.jpg">
-        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>新片时间表</span></div>
-        <img src="mobile-schedule.jpg" alt="手机版新片时间表：周一到周日每天更新列表">
-      </figure>
-      <figure class="shot" data-zoom="mobile-catalog.jpg">
-        <div class="bar"><s class="d1"></s><s class="d2"></s><s class="d3"></s><span>大陆动漫</span></div>
-        <img src="mobile-catalog.jpg" alt="手机版大陆动漫：题材、年份、季度与排序筛选">
-      </figure>
+    <div class="points">
+      <div class="p"><span>USE CASE</span><b>每天十分钟追更</b><p>新片时间表按周一到周日排好，今天更新哪几部、几点更新，扫一眼就知道。</p></div>
+      <div class="p"><span>USE CASE</span><b>想找一部老番</b><p>题材、年份、季度三层筛，配合搜索框，几分钟能从几千部里筛到目标。</p></div>
+      <div class="p"><span>USE CASE</span><b>电脑手机都看</b><p>桌面看大屏，通勤看手机；两端各装各的，界面按各自的使用习惯重排。</p></div>
     </div>
   </div>
 </section>
 
-<!-- ===== 内容版块 ===== -->
+<!-- ===== 内容 ===== -->
 <section class="sec alt" id="catalog">
   <div class="shell">
     <div class="sec-head">
-      <div class="l">
-        <span class="no">02 — 内容</span>
-        <h2>九个栏目，按你平时追的方向分</h2>
-      </div>
-      <p>电脑端左侧栏固定分类，手机端收进底部四个入口，追更进度直接标在封面上。</p>
+      <span class="no">02 — 内容</span>
+      <h2>九个入口，挑番不用绕路</h2>
+      <p>电脑端放在左侧分类栏，手机端收进底部四个主入口与顶部标签。</p>
     </div>
-    <div class="cats">
-      <div class="cat"><span class="idx">01</span><span class="body"><b>推荐</b><p>按播出时间与热度混排，打开就是今天值得点的几部。</p></span></div>
-      <div class="cat"><span class="idx">02</span><span class="body"><b>新番放送</b><p>当季新番集中放送，封面标「周一 23:45 更」「更新至 22 话」。</p></span></div>
-      <div class="cat"><span class="idx">03</span><span class="body"><b>大陆动漫</b><p>题材、年份、季度、排序四层筛选，几千部作品按条件收窄。</p></span></div>
-      <div class="cat"><span class="idx">04</span><span class="body"><b>番组</b><p>同一系列的多季与衍生归到一组，不用一部部去搜。</p></span></div>
-      <div class="cat"><span class="idx">05</span><span class="body"><b>剧场</b><p>剧场版与长片单列，放映版和 TV 版分得清清楚楚。</p></span></div>
-      <div class="cat"><span class="idx">06</span><span class="body"><b>新片时间表</b><p>周一到周日，每天更新哪几部、几点更新，一页看完。</p></span></div>
-      <div class="cat"><span class="idx">07</span><span class="body"><b>搜索</b><p>片名、番剧名、关键词直达，不用一层层点分类。</p></span></div>
-      <div class="cat"><span class="idx">08</span><span class="body"><b>任务</b><p>追更与下载任务集中在一处，进度可见，也能随时取消。</p></span></div>
-      <div class="cat"><span class="idx">09</span><span class="body"><b>我的</b><p>收藏、观看历史与播放记录，换设备重装也能找回来。</p></span></div>
+    <div class="list">
+      <div class="row"><span class="n">01</span><span class="k">推荐</span><span class="d">按播出时间与热度混排，首页第一屏就是今天值得看的几部。</span></div>
+      <div class="row"><span class="n">02</span><span class="k">新番放送</span><span class="d">当季新番集中放送，封面标注更新星期、时间与当前话数。</span></div>
+      <div class="row"><span class="n">03</span><span class="k">大陆动漫</span><span class="d">题材、年份、季度、排序四层筛选，作品总量按「全部作品」实时统计。</span></div>
+      <div class="row"><span class="n">04</span><span class="k">番组</span><span class="d">同一系列的多季、外传与衍生归到一组，追续作不用一部部搜。</span></div>
+      <div class="row"><span class="n">05</span><span class="k">剧场</span><span class="d">剧场版、长篇与特别篇单列，与 TV 正片分开管理。</span></div>
+      <div class="row"><span class="n">06</span><span class="k">新片时间表</span><span class="d">周一到周日七列排开，每天更新哪些作品一眼看完，可切到「今天」。</span></div>
+      <div class="row"><span class="n">07</span><span class="k">搜索</span><span class="d">片名、番剧名、关键词直达，支持从任意页面唤出。</span></div>
+      <div class="row"><span class="n">08</span><span class="k">任务</span><span class="d">追更与下载任务集中展示，进度可见，进行中的任务可以随时取消。</span></div>
+      <div class="row"><span class="n">09</span><span class="k">我的</span><span class="d">收藏、观看历史与播放记录，重装或换设备后按需找回。</span></div>
     </div>
   </div>
 </section>
 
-<!-- ===== 三步 ===== -->
-<section class="sec">
+<!-- ===== 双端 ===== -->
+<section class="sec" id="platform">
   <div class="shell">
     <div class="sec-head">
-      <div class="l">
-        <span class="no">03 — 上手</span>
-        <h2>从装好到播放，三步</h2>
+      <span class="no">03 — 双端</span>
+      <h2>电脑一套，手机一套</h2>
+      <p>不是把网页缩一缩，而是两套按设备重新排过的界面。功能一致，操作路径不同。</p>
+    </div>
+    <div class="duo">
+      <div class="col">
+        <div class="h"><b>Windows 版</b><span>EXE</span></div>
+        <ul>
+          <li><s></s><span>左侧常驻分类栏，右侧封面墙横向铺开，一屏能扫十几部。</span></li>
+          <li><s></s><span>鼠标悬停即显示评分、简介与「立即播放」，不用点进详情。</span></li>
+          <li><s></s><span>支持窗口化与全屏，多窗口并行时互不干扰。</span></li>
+          <li><s></s><span>下载任务在后台进行，进度与取消入口都在任务页。</span></li>
+        </ul>
+        <div class="foot">适用 Windows 10 / 11（64 位）</div>
       </div>
+      <div class="col">
+        <div class="h"><b>安卓版</b><span>APK</span></div>
+        <ul>
+          <li><s></s><span>底部四个主入口：首页、新片、任务、我的，拇指可及。</span></li>
+          <li><s></s><span>首页顶部标签切换推荐、新番、大陆、番组、剧场。</span></li>
+          <li><s></s><span>筛选页把题材、年份、季度、排序做成可点的胶囊，单手可操作。</span></li>
+          <li><s></s><span>竖屏全屏播放，适配手势返回与系统深色模式。</span></li>
+        </ul>
+        <div class="foot">适用 Android 8 及以上</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 安装 ===== -->
+<section class="sec alt" id="install">
+  <div class="shell">
+    <div class="sec-head">
+      <span class="no">04 — 安装</span>
+      <h2>三步就能开始看</h2>
+      <p>安装包都是单文件，没有捆绑，不需要额外装运行库。</p>
     </div>
     <div class="steps">
       <div class="step">
-        <span class="k">1</span>
-        <h4>下载并安装</h4>
-        <p>电脑下 exe 双击安装，弹出「未知发布者」选「更多信息 → 仍要运行」；手机下 APK，允许安装未知来源应用即可。</p>
+        <span class="i">1</span>
+        <div>
+          <h4>下载对应安装包</h4>
+          <p>电脑点上方「下载 Windows 版」拿到 exe；手机点「下载安卓版」拿到 APK。浏览器提示「不常见的下载」时选择保留。</p>
+        </div>
       </div>
       <div class="step">
-        <span class="k">2</span>
-        <h4>进栏目挑番</h4>
-        <p>用分类、新片时间表或搜索找到想看的作品，封面右下角标着更新到第几话。</p>
+        <span class="i">2</span>
+        <div>
+          <h4>完成安装</h4>
+          <p>电脑双击 exe，若弹出「未知发布者」选「更多信息 → 仍要运行」；手机点开 APK，在系统设置里允许本次安装未知来源应用。</p>
+        </div>
       </div>
       <div class="step">
-        <span class="k">3</span>
-        <h4>点播放</h4>
-        <p>悬停或进入详情后点「立即播放」，可切换清晰度，下载任务也能随时取消。</p>
+        <span class="i">3</span>
+        <div>
+          <h4>挑一部开始</h4>
+          <p>从推荐或新片时间表选一部，进详情点「立即播放」。清晰度可在播放器内切换，下载中的任务可随时取消。</p>
+        </div>
       </div>
-    </div>
-
-    <div class="note-strip">
-      <span class="t">最新更新 · 1.0.2</span>
-      <ul>
-        <li><s></s><span>新增取消下载：下载任务可以中途停掉，不用再等它跑完。</span></li>
-        <li><s></s><span>更新窗口改用软件图标，任务栏里一眼能认出来。</span></li>
-        <li><s></s><span>安卓端补齐新片时间表与大陆动漫筛选，从新番追到剧场全部栏目。</span></li>
-      </ul>
     </div>
   </div>
 </section>
 
-<!-- ===== FAQ ===== -->
-<section class="sec alt" id="help">
+<!-- ===== 问答 ===== -->
+<section class="sec" id="help">
   <div class="shell">
     <div class="sec-head">
-      <div class="l">
-        <span class="no">04 — 疑问</span>
-        <h2>安装前常问的几件事</h2>
-      </div>
+      <span class="no">05 — 问答</span>
+      <h2>下载前常问的几件事</h2>
     </div>
     <div class="faq">
-      <div class="q"><h4><s>Q</s><span>支持哪些系统？</span></h4><p>提供 Windows 10 / 11 64 位安装包和安卓 APK（Android 8 及以上）；macOS 与 Linux 暂不支持。</p></div>
-      <div class="q"><h4><s>Q</s><span>有没有 iOS 版？</span></h4><p>暂时没有。iOS 版还需完成 IPA 打包与签名流程，目前尚未开放下载，页面上已标注「暂不支持」。</p></div>
-      <div class="q"><h4><s>Q</s><span>安卓怎么装？</span></h4><p>下载 APK 后点开，系统提示「未知来源」时，在设置里允许本次安装即可完成；装好后从桌面图标打开。</p></div>
-      <div class="q"><h4><s>Q</s><span>需要注册或登录吗？</span></h4><p>不需要。下载安装后直接可用，浏览、搜索、播放都不要求账号。</p></div>
-      <div class="q"><h4><s>Q</s><span>安装时提示「未知发布者」？</span></h4><p>这是未做商业签名的常见提示。点击「更多信息」，再选「仍要运行」继续安装即可。</p></div>
-      <div class="q"><h4><s>Q</s><span>怎么升级到新版本？</span></h4><p>回到本页下载最新安装包，电脑直接覆盖安装，安卓覆盖安装后原有设置保留。</p></div>
+      <div class="q"><h4><s>Q</s><span>支持哪些系统？</span></h4><p>Windows 10 / 11（64 位）与 Android 8 及以上；macOS、Linux 暂不提供。</p></div>
+      <div class="q"><h4><s>Q</s><span>有没有 iOS 版？</span></h4><p>暂时没有。iOS 还需要完成 IPA 打包与签名流程，未开放下载，页面上标注为「暂不支持」。</p></div>
+      <div class="q"><h4><s>Q</s><span>需要注册或登录吗？</span></h4><p>不需要。安装后直接可用，浏览、搜索、播放都不要求账号。</p></div>
+      <div class="q"><h4><s>Q</s><span>安装提示「未知发布者」要紧吗？</span></h4><p>这是未做商业签名的常规提示，不代表文件有问题。点「更多信息」再选「仍要运行」即可继续。</p></div>
+      <div class="q"><h4><s>Q</s><span>怎么升级到新版本？</span></h4><p>回到本页下载最新安装包，电脑与安卓都可以直接覆盖安装，原有收藏与记录会保留。</p></div>
+      <div class="q"><h4><s>Q</s><span>播放卡顿怎么办？</span></h4><p>先在播放器内切到更低清晰度；仍卡顿多半是当前线路拥堵，换时段或换一部再试。</p></div>
     </div>
   </div>
 </section>
@@ -527,37 +388,17 @@
       <span>© 2026 · Windows / Android 客户端 · 当前版本 1.0.2</span>
     </div>
     <div class="r">
-      <a href="#shots">界面预览</a>
-      <a href="#catalog">内容版块</a>
+      <a href="#about">关于</a>
+      <a href="#catalog">内容</a>
       <a href="https://github.com/ShenHai-Git/AnimeTeaDraw/releases" target="_blank" rel="noopener">历史版本</a>
     </div>
   </div>
 </footer>
 
-<!-- ===== 灯箱 ===== -->
-<div class="lightbox" id="lightbox">
-  <button class="x" id="lightboxClose" aria-label="关闭">✕</button>
-  <img id="lightboxImg" src="" alt="界面大图">
-</div>
-
-<!-- ===== 提示条 ===== -->
 <div class="toast" id="toast"></div>
 
 <script>
   (function(){
-    var lb = document.getElementById('lightbox');
-    var lbImg = document.getElementById('lightboxImg');
-    document.querySelectorAll('[data-zoom]').forEach(function(el){
-      el.addEventListener('click', function(){
-        lbImg.src = el.getAttribute('data-zoom');
-        lb.classList.add('on');
-      });
-    });
-    function close(){ lb.classList.remove('on'); lbImg.src = ''; }
-    document.getElementById('lightboxClose').addEventListener('click', close);
-    lb.addEventListener('click', function(e){ if(e.target === lb) close(); });
-    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
-
     var toast = document.getElementById('toast');
     var timer = null;
     function tip(msg){
