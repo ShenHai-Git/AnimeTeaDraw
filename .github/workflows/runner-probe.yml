@@ -1,0 +1,23 @@
+name: runner-probe
+on: push
+jobs:
+  m13:
+    runs-on: macos-13
+    steps:
+      - run: sw_vers && xcodebuild -version | head -2
+  m14:
+    runs-on: macos-14
+    steps:
+      - run: sw_vers
+  m15:
+    runs-on: macos-15
+    steps:
+      - run: sw_vers
+  mlatest:
+    runs-on: macos-latest
+    steps:
+      - run: sw_vers
+  ubu:
+    runs-on: ubuntu-latest
+    steps:
+      - run: uname -a
