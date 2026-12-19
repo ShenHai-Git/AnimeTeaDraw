@@ -24,19 +24,19 @@ img{display:block}
 .chans::-webkit-scrollbar{display:none}
 .chan{flex:0 0 auto;padding:6px 12px;border-radius:14px;font-size:14px;color:var(--sub);font-weight:700}
 .chan.on{color:var(--accent);background:#fff;box-shadow:0 1px 3px rgba(47,128,237,.18)}
-.sect{margin:14px 14px 4px}
+.sect{margin:14px 14px 4px;min-width:0}
 .sh{display:flex;align-items:center;gap:8px;font-size:16px;margin:0 0 10px}
 .sh i{display:block;width:4px;height:16px;background:var(--accent);border-radius:2px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.card{background:transparent}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.card{background:transparent;min-width:0;overflow:hidden}
 .cover{position:relative;width:100%;padding:0 0 148% 0;border-radius:10px;overflow:hidden;background:#e9edf3}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .badge{position:absolute;left:6px;top:6px;background:rgba(47,128,237,.92);color:#fff;font-size:10px;
   padding:2px 6px;border-radius:6px;font-weight:700}
 .epbadge{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;
   padding:2px 6px;border-radius:6px;font-weight:700}
-.ct{margin:7px 0 0;font-size:13px;line-height:1.3;height:2.6em;overflow:hidden}
-.cm{margin:2px 0 0;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct{margin:7px 0 0;font-size:13px;line-height:1.3;height:2.6em;overflow:hidden;min-width:0}
+.cm{margin:2px 0 0;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;display:flex;
   padding:6px 0 calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--sub)}
@@ -178,15 +178,22 @@ var CHANNELS = [
   {k:'latest', t:'最近更新', cz:'/zuixindianying'}
 ];
 
-/* 频道列表抓取脚本（在站点页面里执行，返回 base64 JSON） */
-var LIST_SCRIPT = "(function(){try{var lis=document.querySelectorAll('.bt_img li');var out=[];" +
+/* 频道列表抓取脚本（在站点页面里执行，返回 base64 JSON；没有内容返回空串） */
+var LIST_SCRIPT = "(function(){try{var out=[];function abs(u){try{return new URL(u,location.href).href}catch(e){return u||''}}" +
+"var lis=document.querySelectorAll('.bt_img li');" +
 "for(var i=0;i<lis.length;i++){var li=lis[i];var a=li.querySelector('a[href*=\"/movie/\"]')||li.querySelector('a');" +
 "var img=li.querySelector('img');var t=li.querySelector('.dytit a')||li.querySelector('.dytit')||a;" +
 "var cast=li.querySelector('.inzhuy');var ep=li.querySelector('.jidi span');" +
 "if(!a||!t)continue;var src=img?(img.getAttribute('data-original')||img.getAttribute('src')||''):'';" +
 "var meta=cast?cast.textContent.replace(/\\s+/g,' ').trim():'';" +
-"out.push({url:a.href,img:src,title:t.textContent.replace(/\\s+/g,' ').trim(),meta:meta,ep:ep?ep.textContent.trim():''});}" +
-"return btoa(unescape(encodeURIComponent(JSON.stringify({items:out}))));}catch(e){return ''}})()";
+"out.push({url:abs(a.getAttribute('href')),img:abs(src),title:t.textContent.replace(/\\s+/g,' ').trim(),meta:meta,ep:ep?ep.textContent.trim():''});}" +
+"if(!out.length){var as=document.querySelectorAll('a[href*=\"/movie/\"]'),seen={};" +
+"for(var j=0;j<as.length&&out.length<200;j++){var b=as[j];var hr=b.getAttribute('href');if(!hr||seen[hr])continue;seen[hr]=1;" +
+"var tt=(b.getAttribute('title')||b.textContent||'').replace(/\\s+/g,' ').trim();if(!tt||tt.length>60)continue;" +
+"var im=b.querySelector('img'),s2=im?(im.getAttribute('data-original')||im.getAttribute('src')||''):'';" +
+"if(!s2){var pa=b.parentNode;var pi=pa?pa.querySelector('img'):null;if(pi)s2=(pi.getAttribute('data-original')||pi.getAttribute('src')||'');}" +
+"if(!s2)continue;out.push({url:abs(hr),img:abs(s2),title:tt,meta:'',ep:''});}}" +
+"return out.length?btoa(unescape(encodeURIComponent(JSON.stringify({items:out})) )):'';}catch(e){return ''}})()";
 
 /* 详情/播放页注入：顶部返回栏 + 清理站点外壳 + 选集 */
 var CZ_INJECT = "(function(){try{" +
@@ -284,12 +291,12 @@ async function loadHome(){
     if(!r.ok) throw new Error(r.msg||'加载失败');
     var data = JSON.parse(b64utf8(r.s));
     var list = (data.items||[]).filter(function(x){return x.title && x.url;});
-    if(!list.length) throw new Error('empty');
+    if(!list.length) throw new Error('没有解析到内容');
     body.innerHTML = '<div class="sect"><div class="sh"><i></i>'+ch.t+'<span style="font-size:12px;color:var(--sub);font-weight:700">共 '+list.length+' 部</span></div>'+
       '<div class="grid">'+list.map(function(it){return cardHtml(it, ch.t);}).join('')+'</div></div>';
     bindCards(body);
   }catch(e){
-    body.innerHTML = '<div class="empty">暂时没有内容，稍后重试</div>';
+    body.innerHTML = '<div class="empty">暂时没有内容' + (e && e.message ? '（'+esc(e.message)+'）' : '') + '</div>';
   }
 }
 
