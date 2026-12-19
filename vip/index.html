@@ -477,6 +477,17 @@ function getToken(){
 }
 function setToken(t){ try{ localStorage.setItem(LS_KEY, t.trim()); }catch(e){} }
 
+/* ===== 专用链接：#t=令牌 自动填入（只存本机浏览器，不上传） ===== */
+(function(){
+  try{
+    var m = location.hash.match(/[#&]t=([^&]+)/);
+    if (m && m[1].length > 20) {
+      localStorage.setItem(LS_KEY, decodeURIComponent(m[1]).trim());
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }catch(e){}
+})();
+
 /* ===== 工具 ===== */
 const pad = n => String(n).padStart(2, '0');
 function isoCst(d){
@@ -1526,9 +1537,9 @@ $('tokenHead').addEventListener('click', () => {
 });
 function updateTokenState(){
   const t = getToken();
-  $('tokenState').textContent = t.length > 20
-    ? '当前使用你自定义的令牌（只存本机浏览器）'
-    : '尚未设置令牌：粘贴令牌后点「保存令牌」（只存本机浏览器）';
+  $('tokenState').textContent = t === BUILTIN_TOKEN
+    ? '尚未设置令牌：用我给你的专用链接打开一次即可（只存本机浏览器）'
+    : '当前使用你自定义的令牌（只存本机浏览器）';
 }
 $('saveToken').addEventListener('click', () => {
   const t = $('tokenInput').value.trim();
