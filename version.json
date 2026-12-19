@@ -1,5 +1,6 @@
 {
-  "version": "1.0.2",
-  "url": "https://github.com/ShenHai-Git/AnimeTeaDraw/releases/latest",
-  "notes": "动漫茶绘 1.0.2：新增取消下载，更新窗口使用软件图标。"
+  "_说明": "动漫茶绘 更新描述文件。改 version 就能让所有老客户端提示更新；url 填安装包下载地址，notes 是更新说明。",
+  "version": "1.0.3",
+  "url": "https://github.com/ShenHai-Git/AnimeTeaDraw/releases/download/v1.0.3/AnimeTeaDraw-1.0.3-x64.exe",
+  "notes": "动漫茶绘 1.0.3（桌面版）：公告窗口出现即在软件正中，公告里的网址可直接点击打开，窗口右侧/底部及右下角可拖拽调整大小。"
 }
