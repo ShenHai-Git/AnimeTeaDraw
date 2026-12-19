@@ -23,12 +23,13 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/AnimeTeaDraw.xcodeproj -target AnimeTeaDraw \
-            -configuration Release -sdk iphoneos -derivedDataPath ./dd \
+            -configuration Release -sdk iphoneos \
+            CONFIGURATION_BUILD_DIR="$PWD/build_out" ONLY_ACTIVE_ARCH=NO ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build | tee build.log
-          ls -la dd/Build/Products/Release-iphoneos/
+          ls -la build_out/
           mkdir -p out/Payload
-          cp -R dd/Build/Products/Release-iphoneos/AnimeTeaDraw.app out/Payload/
+          cp -R build_out/AnimeTeaDraw.app out/Payload/
           cd out && zip -qry AnimeTeaDraw-1.0.0-ios.ipa Payload
           unzip -l AnimeTeaDraw-1.0.0-ios.ipa | head -20
 
