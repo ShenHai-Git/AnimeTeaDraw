@@ -65,6 +65,7 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.userContentController.add(self, name: "gh")
+        cfg.setURLSchemeHandler(GhImageHandler.shared, forURLScheme: "ghimg")
 
         mainWeb = WKWebView(frame: view.bounds, configuration: cfg)
         mainWeb.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -1513,5 +1514,88 @@ extension PlayPageViewController: UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         if touch.view is UIControl { return false }
         return true
+    }
+}
+
+final class GhImageHandler: NSObject, WKURLSchemeHandler {
+    static let shared = GhImageHandler()
+
+    private let lock = NSLock()
+    private var stopped: Set<ObjectIdentifier> = []
+
+    private lazy var dir: URL = {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let d = base.appendingPathComponent("ghimg", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true, completion: nil)
+        return d
+    }()
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url,
+              let c = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let q = c.queryItems?.first(where: { $0.name == "u" })?.value,
+              let real = URL(string: q), real.scheme == "http" || real.scheme == "https" else {
+            return
+        }
+        let subject = q
+        let key = q.data(using: .utf8)?.base64EncodedString()
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "=", with: "") ?? "img"
+        let file = dir.appendingPathComponent(key)
+        if let data = try? Data(contentsOf: file), !data.isEmpty {
+            respond(task, url: url, data: data, mime: mime(subject))
+            return
+        }
+        var req = URLRequest(url: real)
+        req.setValue(ViewController.kUA, forHTTPHeaderField: "User-Agent")
+        let session = URLSession(configuration: .default)
+        let t = session.dataTask(with: req) { [weak self] data, resp, err in
+            guard let self = self else { return }
+            defer { session.finishTasksAndInvalidate() }
+            if let data = data, !data.isEmpty {
+                try? data.write(to: file)
+                self.respond(task, url: url, data: data, mime: (resp?.mimeType ?? self.mime(subject)))
+            } else if let err = err {
+                self.fail(task, err)
+            } else {
+                self.fail(task, NSError(domain: "ghimg", code: 2))
+            }
+        }
+        t.resume()
+    }
+
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
+        lock.lock(); stopped.insert(ObjectIdentifier(task as AnyObject)); lock.unlock()
+    }
+
+    private func isStopped(_ task: WKURLSchemeTask) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return stopped.contains(ObjectIdentifier(task as AnyObject))
+    }
+
+    private func respond(_ task: WKURLSchemeTask, url: URL, data: Data, mime: String) {
+        if isStopped(task) { return }
+        let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                   headerFields: ["Content-Type": mime,
+                                                  "Cache-Control": "max-age=31536000",
+                                                  "Access-Control-Allow-Origin": "*"])
+        guard let response = resp else { return }
+        task.didReceive(response)
+        task.didReceive(data)
+        task.didFinish()
+    }
+
+    private func fail(_ task: WKURLSchemeTask, _ err: Error) {
+        if isStopped(task) { return }
+        task.didFailWithError(err)
+    }
+
+    private func mime(_ u: String) -> String {
+        let s = u.lowercased()
+        if s.contains(".png") { return "image/png" }
+        if s.contains(".webp") { return "image/webp" }
+        if s.contains(".gif") { return "image/gif" }
+        return "image/jpeg"
     }
 }
