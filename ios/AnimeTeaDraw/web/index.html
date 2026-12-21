@@ -302,9 +302,10 @@ var BIMI_INJECT = "(function(){try{" +
 /* ============ 工具 ============ */
 function showLoading(on){ document.getElementById('loading').className = 'loading' + (on?'':' hide'); }
 function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function coverSrc(u){ return u ? 'ghimg://img/?u='+encodeURIComponent(u) : ''; }
 function cardHtml(it, tag){
   return '<div class="card" data-u="'+esc(it.url)+'" data-t="'+esc(it.title)+'" data-img="'+esc(it.img||'')+'">'+
-    '<div class="cover">'+(it.img?'<img loading="lazy" src="'+esc(it.img)+'" referrerpolicy="no-referrer">':'')+
+    '<div class="cover">'+(it.img?'<img loading="lazy" src="'+esc(coverSrc(it.img))+'" referrerpolicy="no-referrer">':'')+
       (tag?'<span class="badge">'+esc(tag)+'</span>':'')+
       (it.ep?'<span class="epbadge">'+esc(it.ep)+'</span>':'')+
     '</div><div class="ct">'+esc(it.title)+'</div>'+
