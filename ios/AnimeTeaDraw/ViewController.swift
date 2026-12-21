@@ -529,6 +529,7 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         "add(t.substring(st,en));}pos=idx+k.length;}}}" +
         "try{var h=d.querySelector('h1');out.title=((h&&h.textContent)||d.title||'').replace(/\\s+/g,' ').trim().slice(0,80);}catch(e){}" +
         "try{out.cur=location.href;}catch(e){}" +
+        "try{var hz=d.querySelector('.jujiinfo h3');if(hz&&hz.textContent){var zt=(hz.textContent||'').replace(/\\s+/g,'').slice(0,80);if(zt)out.title=zt;}}catch(e){}" +
         "try{" +
         "var links=d.querySelectorAll('a[href]');var seen={};" +
         "for(var li=0;li<links.length&&out.eps.length<300;li++){" +
@@ -540,6 +541,14 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         "var uu=abs(hr);if(seen[uu])continue;seen[uu]=1;" +
         "var on=(uu===location.href)||/(^|\\s)(on|active|cur|current|selected|pbplay)(\\s|$)/i.test(a.className||'');" +
         "out.eps.push({n:mm[0],l:tx,u:uu,on:on});}" +
+        "}catch(e){}" +
+        "try{var jas=d.querySelectorAll('.juji_list a');" +
+        "for(var ji=0;ji<jas.length&&out.eps.length<300;ji++){" +
+        "var j=jas[ji],jt=(j.textContent||'').replace(/\\s+/g,'');" +
+        "var jm=jt.match(/\\d{1,4}/);var jn=jm?jm[0]:String(ji+1);" +
+        "var ju=abs(j.getAttribute('href')||'');if(!ju||seen[ju])continue;seen[ju]=1;" +
+        "var jon=(String(j.className||'').indexOf('pbplay')>=0)||ju===location.href;" +
+        "out.eps.push({n:jn,l:jt||jn,u:ju,on:jon});}" +
         "}catch(e){}" +
         "try{var vs=d.querySelectorAll('video');for(var i=0;i<vs.length;i++){add(vs[i].currentSrc);add(vs[i].getAttribute('src'));var ss=vs[i].querySelectorAll('source');for(var j=0;j<ss.length;j++)add(ss[j].getAttribute('src'));}}catch(e){}" +
         "try{var a=window.artplayer||window.art;if(a){add(a.url);if(a.option)add(a.option.url);}}catch(e){}" +
