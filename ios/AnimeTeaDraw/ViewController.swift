@@ -48,6 +48,9 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
     private var resolveDone: ((PlayInfo?) -> Void)?
     private var lastDetailUrl = ""
     private var playerPage: PlayPageViewController?
+    private var currentPlayTitle = ""
+    private var currentPlayDetail = ""
+    private var currentPlayCover = ""
 
     private let uaMobile = ViewController.kUA
 
@@ -130,6 +133,7 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         case "play":
             let url = body["url"] as? String ?? ""
             let title = body["title"] as? String ?? ""
+            if let c = body["cover"] as? String, !c.isEmpty { currentPlayCover = c }
             startPlay(id, url, title)
         case "open":
             let url = body["url"] as? String ?? ""
@@ -311,6 +315,8 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
             if let info = info {
                 self.reply(id, ["ok": true, "url": info.stream])
                 self.lastDetailUrl = url
+                self.currentPlayDetail = url
+                self.currentPlayTitle = title.isEmpty ? info.title : title
                 self.presentPlay(info)
             } else {
                 self.reply(id, ["ok": false, "msg": "没有找到可播放的地址"])
@@ -478,6 +484,10 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         page.onSelectEpisode = { [weak self] ep, pg in
             self?.resolveEpisode(ep, page: pg)
         }
+        page.onToggleFav = { [weak self, weak page] in
+            guard let self = self, let page = page else { return }
+            self.toggleFav(page)
+        }
         page.onCloseSelf = { [weak self] in
             self?.playerPage = nil
         }
@@ -485,6 +495,41 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         page.modalTransitionStyle = .coverVertical
         playerPage = page
         present(page, animated: true, completion: nil)
+        refreshFavState(page)
+    }
+
+    private func jsString(_ s: String) -> String {
+        let d = try? JSONSerialization.data(withJSONObject: [s], options: [])
+        let arr = d.flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
+        return String(arr.dropFirst().dropLast())
+    }
+
+    private func refreshFavState(_ page: PlayPageViewController) {
+        let u = jsString(currentPlayDetail)
+        let js = "window.__ghIsFav ? window.__ghIsFav(\(u)) : '0'"
+        mainWeb.evaluateJavaScript(js) { [weak page] value, _ in
+            guard let page = page else { return }
+            let on = (value as? String) == "1" || (value as? NSNumber)?.boolValue == true
+            DispatchQueue.main.async { page.setFav(on) }
+        }
+    }
+
+    private func toggleFav(_ page: PlayPageViewController) {
+        let obj: [String: Any] = ["url": currentPlayDetail, "title": currentPlayTitle, "img": currentPlayCover]
+        guard let data = try? JSONSerialization.data(withJSONObject: obj, options: []),
+              let arg = String(data: data, encoding: .utf8) else {
+            page.toast("收藏失败")
+            return
+        }
+        let js = "window.__ghToggleFav ? window.__ghToggleFav(\(arg)) : '0'"
+        mainWeb.evaluateJavaScript(js) { [weak page] value, _ in
+            guard let page = page else { return }
+            let on = (value as? String) == "1" || (value as? NSNumber)?.boolValue == true
+            DispatchQueue.main.async {
+                page.setFav(on)
+                page.toast(on ? "已收藏" : "已取消收藏")
+            }
+        }
     }
 
     private func resolveEpisode(_ ep: Episode, page: PlayPageViewController) {
@@ -601,6 +646,7 @@ final class PlayPageViewController: UIViewController {
     private var currentUrl: String
 
     var onSelectEpisode: ((Episode, PlayPageViewController) -> Void)?
+    var onToggleFav: (() -> Void)?
     var onCloseSelf: (() -> Void)?
 
     private var player: AVPlayer?
@@ -622,7 +668,11 @@ final class PlayPageViewController: UIViewController {
     private let epScroll = UIScrollView()
     private let epRow = UIView()
     private let backButton = UIButton(type: .system)
+    private let pFav = UIButton(type: .system)
+    private let pRev = UIButton(type: .system)
     private let tipLabel = UILabel()
+    private var reversed = false
+    private var favOn = false
 
     // 竖屏控制
     private let pBar = UIView()
@@ -635,6 +685,8 @@ final class PlayPageViewController: UIViewController {
     // 全屏控制
     private let fsTopBar = UIView()
     private let fsTitle = UILabel()
+    private let fsFav = UIButton(type: .system)
+    private let fRev = UIButton(type: .system)
     private let fsExit = UIButton(type: .system)
     private let fsBottom = UIView()
     private let fsRow1 = UIView()
@@ -735,6 +787,14 @@ final class PlayPageViewController: UIViewController {
         backButton.addTarget(self, action: #selector(closeSelf), for: .touchUpInside)
         videoBox.addSubview(backButton)
 
+        pFav.setTitle("☆", for: .normal)
+        pFav.setTitleColor(.white, for: .normal)
+        pFav.titleLabel?.font = UIFont.systemFont(ofSize: 20, weight: .bold)
+        pFav.backgroundColor = UIColor.black.withAlphaComponent(0.45)
+        pFav.layer.cornerRadius = 18
+        pFav.addTarget(self, action: #selector(tapFav), for: .touchUpInside)
+        videoBox.addSubview(pFav)
+
         pBar.backgroundColor = UIColor.black.withAlphaComponent(0.4)
         videoBox.addSubview(pBar)
 
@@ -801,6 +861,12 @@ final class PlayPageViewController: UIViewController {
         epHeader.font = UIFont.systemFont(ofSize: 17, weight: .bold)
         contentView.addSubview(epHeader)
 
+        pRev.setTitle("倒序 ↓", for: .normal)
+        pRev.setTitleColor(brand, for: .normal)
+        pRev.titleLabel?.font = UIFont.systemFont(ofSize: 13, weight: .bold)
+        pRev.addTarget(self, action: #selector(toggleReverse), for: .touchUpInside)
+        contentView.addSubview(pRev)
+
         epScroll.showsHorizontalScrollIndicator = false
         epScroll.alwaysBounceHorizontal = true
         contentView.addSubview(epScroll)
@@ -821,7 +887,7 @@ final class PlayPageViewController: UIViewController {
             lab.font = UIFont.systemFont(ofSize: 13, weight: .bold)
             epRow.addSubview(lab)
         }
-        for ep in episodes {
+        for ep in orderedEpisodes {
             let btn = makeChip(ep: ep, width: chipW, height: chipH)
             btn.frame = CGRect(x: x, y: 0, width: chipW, height: chipH)
             epRow.addSubview(btn)
@@ -854,6 +920,37 @@ final class PlayPageViewController: UIViewController {
         return ""
     }
 
+    private var orderedEpisodes: [Episode] {
+        return reversed ? Array(episodes.reversed()) : episodes
+    }
+
+    @objc private func toggleReverse() {
+        reversed.toggle()
+        rebuildPortraitChips()
+        rebuildPanelChips()
+        updateRevTitles()
+        view.setNeedsLayout()
+    }
+
+    private func updateRevTitles() {
+        let t = reversed ? "正序 ↑" : "倒序 ↓"
+        pRev.setTitle(t, for: .normal)
+        fRev.setTitle(t, for: .normal)
+    }
+
+    @objc private func tapFav() {
+        onToggleFav?()
+    }
+
+    func setFav(_ on: Bool) {
+        favOn = on
+        pFav.setTitle(on ? "★" : "☆", for: .normal)
+        fsFav.setTitle(on ? "★" : "☆", for: .normal)
+        let gold = UIColor(red: 1.0, green: 0.78, blue: 0.2, alpha: 1.0)
+        pFav.setTitleColor(on ? gold : .white, for: .normal)
+        fsFav.setTitleColor(on ? gold : .white, for: .normal)
+    }
+
     // MARK: - 全屏 UI
 
     private func buildFullscreen() {
@@ -871,6 +968,12 @@ final class PlayPageViewController: UIViewController {
         fsTitle.textColor = .white
         fsTitle.font = UIFont.systemFont(ofSize: 15, weight: .bold)
         fsTopBar.addSubview(fsTitle)
+
+        fsFav.setTitle("☆", for: .normal)
+        fsFav.setTitleColor(.white, for: .normal)
+        fsFav.titleLabel?.font = UIFont.systemFont(ofSize: 18, weight: .bold)
+        fsFav.addTarget(self, action: #selector(tapFav), for: .touchUpInside)
+        fsTopBar.addSubview(fsFav)
 
         fsBottom.isHidden = true
         view.addSubview(fsBottom)
@@ -936,6 +1039,12 @@ final class PlayPageViewController: UIViewController {
         panelTitle.font = UIFont.systemFont(ofSize: 16, weight: .bold)
         panel.addSubview(panelTitle)
 
+        fRev.setTitle("倒序 ↓", for: .normal)
+        fRev.setTitleColor(brand, for: .normal)
+        fRev.titleLabel?.font = UIFont.systemFont(ofSize: 13, weight: .bold)
+        fRev.addTarget(self, action: #selector(toggleReverse), for: .touchUpInside)
+        panel.addSubview(fRev)
+
         panelScroll.showsVerticalScrollIndicator = true
         panelScroll.addSubview(panelContent)
         panel.addSubview(panelScroll)
@@ -961,7 +1070,7 @@ final class PlayPageViewController: UIViewController {
         let w = (panelWidth - inset * 2 - gap * CGFloat(cols - 1)) / CGFloat(cols)
         let h: CGFloat = 40
         var i = 0
-        for ep in episodes {
+        for ep in orderedEpisodes {
             let row = i / cols
             let col = i % cols
             let x = inset + CGFloat(col) * (w + gap)
@@ -992,7 +1101,8 @@ final class PlayPageViewController: UIViewController {
 
             fsTopBar.frame = CGRect(x: 0, y: 0, width: w, height: 40 + safeTop)
             fsExit.frame = CGRect(x: 4, y: safeTop, width: 40, height: 40)
-            fsTitle.frame = CGRect(x: 44, y: safeTop, width: max(80, w - 340), height: 40)
+            fsTitle.frame = CGRect(x: 44, y: safeTop, width: max(80, w - 400), height: 40)
+            fsFav.frame = CGRect(x: w - 44, y: safeTop, width: 40, height: 40)
 
             let bottomH: CGFloat = 76
             fsBottom.frame = CGRect(x: 0, y: h - bottomH - max(4, safeBottom), width: w, height: bottomH)
@@ -1014,6 +1124,7 @@ final class PlayPageViewController: UIViewController {
             playerLayer?.frame = CGRect(x: 0, y: safeTop, width: w, height: videoH)
 
             backButton.frame = CGRect(x: 8, y: safeTop + 8, width: 36, height: 36)
+            pFav.frame = CGRect(x: w - 44, y: safeTop + 8, width: 36, height: 36)
             let barH: CGFloat = 34
             pBar.frame = CGRect(x: 0, y: videoBox.bounds.height - barH, width: w, height: barH)
             pPlay.frame = CGRect(x: 8, y: 0, width: 30, height: barH)
@@ -1027,6 +1138,7 @@ final class PlayPageViewController: UIViewController {
             titleLabel.frame = CGRect(x: inset, y: 16, width: w - inset * 2, height: 44)
             metaLabel.frame = CGRect(x: inset, y: 62, width: w - inset * 2, height: 18)
             epHeader.frame = CGRect(x: inset, y: 96, width: 100, height: 26)
+            pRev.frame = CGRect(x: w - inset - 84, y: 96, width: 84, height: 26)
             epScroll.frame = CGRect(x: 0, y: 130, width: w, height: 46)
             epScroll.contentInset = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)
             contentView.frame = CGRect(x: 0, y: 0, width: w, height: 200)
@@ -1044,7 +1156,8 @@ final class PlayPageViewController: UIViewController {
         let h = view.bounds.height
         let x = view.bounds.width - panelWidth
         panel.frame = CGRect(x: panelOpen ? x : view.bounds.width, y: 0, width: panelWidth, height: h)
-        panelTitle.frame = CGRect(x: 16, y: view.safeAreaInsets.top + 14, width: panelWidth - 32, height: 24)
+        panelTitle.frame = CGRect(x: 16, y: view.safeAreaInsets.top + 14, width: panelWidth - 104, height: 24)
+        fRev.frame = CGRect(x: panelWidth - 88, y: view.safeAreaInsets.top + 14, width: 78, height: 24)
         let top = view.safeAreaInsets.top + 50
         panelScroll.frame = CGRect(x: 0, y: top, width: panelWidth, height: h - top)
         panelScroll.contentInset = UIEdgeInsets(top: 4, left: 0, bottom: 30, right: 0)
@@ -1272,6 +1385,7 @@ final class PlayPageViewController: UIViewController {
         view.backgroundColor = isFullscreen ? .black : .white
         detailsScroll.isHidden = isFullscreen
         backButton.isHidden = isFullscreen
+        pFav.isHidden = isFullscreen
         pBar.isHidden = isFullscreen
         fsTopBar.isHidden = !isFullscreen
         fsBottom.isHidden = !isFullscreen
@@ -1346,7 +1460,8 @@ final class PlayPageViewController: UIViewController {
         let h = view.bounds.height
         panel.isHidden = false
         panel.frame = CGRect(x: view.bounds.width, y: 0, width: panelWidth, height: h)
-        panelTitle.frame = CGRect(x: 16, y: view.safeAreaInsets.top + 14, width: panelWidth - 32, height: 24)
+        panelTitle.frame = CGRect(x: 16, y: view.safeAreaInsets.top + 14, width: panelWidth - 104, height: 24)
+        fRev.frame = CGRect(x: panelWidth - 88, y: view.safeAreaInsets.top + 14, width: 78, height: 24)
         let top = view.safeAreaInsets.top + 50
         panelScroll.frame = CGRect(x: 0, y: top, width: panelWidth, height: h - top)
         panelScroll.contentInset = UIEdgeInsets(top: 4, left: 0, bottom: 30, right: 0)
