@@ -52,6 +52,28 @@ img{display:block}
 @keyframes sl{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
 .empty{padding:60px 0;text-align:center;color:var(--sub);font-size:14px}
 .mine{margin:14px;background:#fff;border-radius:14px;overflow:hidden}
+.profHead{margin:0 14px;padding:14px 16px 18px;border-radius:0 0 24px 24px;
+  background:linear-gradient(180deg,var(--header1),var(--header2))}
+.profTop{display:flex;align-items:center;gap:12px}
+.pavatar{width:66px;height:66px;border-radius:50%;background:#7FAEFF;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:27px;flex:0 0 66px}
+.pnames{flex:1;min-width:0}
+.pnick{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psub{font-size:11px;color:var(--sub);margin-top:5px}
+.pvip{margin-top:16px;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-radius:16px;color:#fff;
+  background:linear-gradient(90deg,#A9CBFF,#7FAEFF)}
+.pvipT{font-size:14.5px}
+.pvipS{font-size:11px;color:#EAF3FF;margin-top:4px}
+.pvipBtn{background:#2F80ED;color:#fff;font-size:11.5px;padding:7px 14px;border-radius:15px;flex:0 0 auto}
+.lib{margin:14px 14px 0}
+.libHead{display:flex;align-items:center;margin-bottom:12px}
+.libTab{font-size:15px;color:var(--sub);padding:4px 22px 8px 0}
+.libTab.on{color:var(--accent)}
+.libSpace{flex:1}
+.libAll{font-size:11.5px;color:var(--sub);padding:5px 0 5px 10px}
+.libEmpty{background:#fff;border-radius:14px;padding:30px 20px;text-align:center;color:var(--sub);font-size:13px}
+.libEmpty .ic{font-size:30px;color:#C9C9C9;margin-bottom:8px}
 .row{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--line);font-size:15px}
 .row:last-child{border-bottom:0}
 .row b{color:var(--sub);font-size:13px}
@@ -112,8 +134,33 @@ img{display:block}
 
 <!-- 我的 -->
 <div class="page" id="pg-mine">
-  <div class="hd"><div style="font-size:26px;padding:4px 0 12px">我的</div></div>
-  <div class="mine">
+  <div class="hd"><div style="font-size:26px;padding:4px 0 6px">我的</div></div>
+  <div class="profHead">
+    <div class="profTop">
+      <div class="pavatar">👤</div>
+      <div class="pnames">
+        <div class="pnick">动漫茶绘用户</div>
+        <div class="psub">历史与收藏保存在本机</div>
+      </div>
+    </div>
+    <div class="pvip">
+      <div class="pvipL">
+        <div class="pvipT">VIP会员专享特权</div>
+        <div class="pvipS">超清画质 · 免广告 · 免费下载</div>
+      </div>
+      <div class="pvipBtn" id="vipBtn">免费兑换</div>
+    </div>
+  </div>
+  <div class="lib">
+    <div class="libHead">
+      <div class="libTab on" id="tabHis">历史</div>
+      <div class="libTab" id="tabFav">收藏</div>
+      <div class="libSpace"></div>
+      <div class="libAll" id="libAll">全部 ›</div>
+    </div>
+    <div id="libBody"></div>
+  </div>
+  <div class="mine" style="margin-top:12px">
     <div class="row"><div>当前版本</div><b>iOS 1.0.0</b></div>
     <div class="row"><div>播放内核</div><b>WebKit · HLS</b></div>
     <div class="row" id="clearCache"><div>清理缓存</div><b>›</b></div>
@@ -256,7 +303,7 @@ var BIMI_INJECT = "(function(){try{" +
 function showLoading(on){ document.getElementById('loading').className = 'loading' + (on?'':' hide'); }
 function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function cardHtml(it, tag){
-  return '<div class="card" data-u="'+esc(it.url)+'" data-t="'+esc(it.title)+'">'+
+  return '<div class="card" data-u="'+esc(it.url)+'" data-t="'+esc(it.title)+'" data-img="'+esc(it.img||'')+'">'+
     '<div class="cover">'+(it.img?'<img loading="lazy" src="'+esc(it.img)+'" referrerpolicy="no-referrer">':'')+
       (tag?'<span class="badge">'+esc(tag)+'</span>':'')+
       (it.ep?'<span class="epbadge">'+esc(it.ep)+'</span>':'')+
@@ -267,13 +314,12 @@ function absUrl(u, base){
   try{ return new URL(u, base||location.href).href; }catch(e){ return u||''; }
 }
 var playing = false;
-async function openCard(u, t){
+async function openCard(u, t, img){
   if(!u || playing) return;
   playing = true;
-  toast('正在解析播放源…');
+  recHistory({url:u, title:t||'', img:img||'', t:Date.now()});
   var r = null;
-  try{ r = await gh('play', {url:u, title:t||''}); }catch(e){ r = null; }
-  toast('');
+  try{ r = await gh('play', {url:u, title:t||'', cover:img||''}); }catch(e){ r = null; }
   playing = false;
   if(r && r.ok) return;
   // 解析不出来时退回站点页面播放，保证不会出现白屏
@@ -283,7 +329,7 @@ async function openCard(u, t){
 function bindCards(root){
   root.querySelectorAll('.card').forEach(function(c){
     c.onclick = function(){
-      openCard(c.getAttribute('data-u'), c.getAttribute('data-t'));
+      openCard(c.getAttribute('data-u'), c.getAttribute('data-t'), c.getAttribute('data-img'));
     };
   });
 }
@@ -455,6 +501,67 @@ function loadTask(){
 }
 
 /* ============ 我的 ============ */
+function libGet(k){ try{ return JSON.parse(localStorage.getItem('gh_lib_'+k)||'[]')||[]; }catch(e){ return []; } }
+function libSet(k, arr){ localStorage.setItem('gh_lib_'+k, JSON.stringify(arr.slice(0,120))); }
+function recHistory(it){
+  if(!it || !it.url) return;
+  var arr = libGet('hist').filter(function(x){ return x.url !== it.url; });
+  arr.unshift({url:it.url, title:it.title||'', img:it.img||'', t:it.t||Date.now()});
+  libSet('hist', arr);
+}
+function favOn(u){ return libGet('fav').some(function(x){ return x.url === u; }); }
+window.__ghIsFav = function(u){ return favOn(u) ? '1' : '0'; };
+window.__ghToggleFav = function(o){
+  if(!o || !o.url) return '0';
+  var arr = libGet('fav'), i = -1;
+  for(var j=0;j<arr.length;j++){ if(arr[j].url === o.url){ i = j; break; } }
+  if(i >= 0){ arr.splice(i,1); libSet('fav', arr); return '0'; }
+  arr.unshift({url:o.url, title:o.title||'', img:o.img||'', t:Date.now()});
+  libSet('fav', arr);
+  return '1';
+};
+function relTime(t){
+  if(!t) return '';
+  var d = Math.floor((Date.now()-t)/86400000);
+  if(d <= 0) return '今天';
+  if(d === 1) return '昨天';
+  if(d < 30) return d + '天前';
+  return new Date(t).getMonth()+1 + '月' + new Date(t).getDate() + '日';
+}
+var profileTab = 'hist';
+var libAllOpen = false;
+function renderProfile(){
+  var hist = libGet('hist'), fav = libGet('fav');
+  var tabHis = document.getElementById('tabHis'), tabFav = document.getElementById('tabFav');
+  if(!tabHis) return;
+  tabHis.textContent = '历史 ' + hist.length;
+  tabFav.textContent = '收藏 ' + fav.length;
+  tabHis.className = 'libTab' + (profileTab === 'hist' ? ' on' : '');
+  tabFav.className = 'libTab' + (profileTab === 'fav' ? ' on' : '');
+  var list = profileTab === 'hist' ? hist : fav;
+  var body = document.getElementById('libBody');
+  var all = document.getElementById('libAll');
+  if(!list.length){
+    body.innerHTML = '<div class="libEmpty"><div class="ic">'+(profileTab === 'hist' ? '◷' : '☆')+'</div>'+
+      (profileTab === 'hist' ? '还没有观看记录' : '还没有收藏作品')+'</div>';
+    if(all) all.style.visibility = 'hidden';
+    return;
+  }
+  if(all){
+    all.style.visibility = list.length > 6 ? 'visible' : 'hidden';
+    all.textContent = libAllOpen ? '收起 ‹' : '全部 ›';
+  }
+  var show = libAllOpen ? list : list.slice(0, 6);
+  body.innerHTML = '<div class="grid">' + show.map(function(it){
+    return cardHtml({url:it.url, title:it.title, img:it.img,
+      meta:(profileTab === 'hist' ? relTime(it.t) : '已收藏')}, '');
+  }).join('') + '</div>';
+  bindCards(body);
+}
+document.getElementById('tabHis').onclick = function(){ profileTab = 'hist'; libAllOpen = false; renderProfile(); };
+document.getElementById('tabFav').onclick = function(){ profileTab = 'fav'; libAllOpen = false; renderProfile(); };
+document.getElementById('libAll').onclick = function(){ libAllOpen = !libAllOpen; renderProfile(); };
+document.getElementById('vipBtn').onclick = function(){ toast('会员兑换暂未开放'); };
 document.getElementById('clearCache').onclick = function(){
   localStorage.removeItem('gh_cache');
   this.querySelector('b').textContent = '已清理';
@@ -471,6 +578,7 @@ function showPage(k){
   });
   if(k==='new' && !newLoaded) loadNew();
   if(k==='task') loadTask();
+  if(k==='mine') renderProfile();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('.tb').forEach(function(t){
