@@ -557,7 +557,6 @@ final class PlayerViewController: UIViewController {
         let layer = AVPlayerLayer(player: p)
         layer.videoGravity = .resizeAspect
         layer.frame = view.bounds
-        layer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.layer.addSublayer(layer)
         playerLayer = layer
 
