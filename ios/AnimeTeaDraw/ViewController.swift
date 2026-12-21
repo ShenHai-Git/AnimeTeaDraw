@@ -833,7 +833,7 @@ final class PlayPageViewController: UIViewController {
         loadingOverlay.backgroundColor = UIColor(white: 0.06, alpha: 1)
         loadingOverlay.isHidden = true
         view.addSubview(loadingOverlay)
-        loadingLabel.text = "视频正在加载中…"
+        loadingLabel.text = "加载中…"
         loadingLabel.textColor = .white
         loadingLabel.font = UIFont.systemFont(ofSize: 14, weight: .bold)
         loadingLabel.textAlignment = .center
@@ -1408,7 +1408,7 @@ final class PlayPageViewController: UIViewController {
 
     func setLoading(_ on: Bool) {
         loadingOverlay.isHidden = !on
-        loadingLabel.text = "正在解析播放源…"
+        loadingLabel.text = "加载中…"
         if on { tipLabel.isHidden = true; spinner.startAnimating() }
     }
 

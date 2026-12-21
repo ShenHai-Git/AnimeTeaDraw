@@ -256,8 +256,10 @@ function toast(msg){
   if(!el){ el = document.createElement('div'); el.id='gh-toast';
     el.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(20,22,26,.86);color:#fff;font-size:14px;font-weight:700;padding:12px 18px;border-radius:12px;z-index:99999;max-width:78vw;text-align:center;line-height:1.5;display:none';
     document.body.appendChild(el); }
+  if(el.__timer){ clearTimeout(el.__timer); el.__timer = null; }
   if(!msg){ el.style.display='none'; return; }
   el.textContent = msg; el.style.display = 'block';
+  el.__timer = setTimeout(function(){ el.style.display = 'none'; el.__timer = null; }, 1600);
 }
 
 /* ============ 常量 ============ */
@@ -551,6 +553,38 @@ function acctEmail(){ var a = getAcct(); return a ? (a.email||'') : ''; }
 function acctNick(){ var a = getAcct(); return a ? (a.nick || (a.email||'').split('@')[0]) : ''; }
 window.__ghIsLogged = function(){ return getAcct() ? '1' : '0'; };
 
+function renderAvatar(){
+  var el = document.getElementById('profAvatar');
+  if(!el) return;
+  var a = getAcct();
+  if(a && a.avatar){
+    el.innerHTML = '<img src="'+a.avatar+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">';
+    el.style.background = '#fff';
+  }else{
+    el.innerHTML = '👤';
+    el.style.background = '#7FAEFF';
+  }
+}
+var lastAvatarSync = 0;
+async function syncAvatar(force){
+  if(!getAcct()) return;
+  if(!force && Date.now() - lastAvatarSync < 300000) return;
+  lastAvatarSync = Date.now();
+  var list = await pullAccounts();
+  if(!list) return;
+  var mail = acctEmail(), acc = null;
+  for(var i=0;i<list.length;i++){
+    if(list[i] && list[i].Email && String(list[i].Email).toLowerCase() === mail.toLowerCase()){ acc = list[i]; break; }
+  }
+  var a = getAcct();
+  if(!a) return;
+  var av = acc && acc.Avatar ? acc.Avatar : '';
+  if(av && a.avatar !== 'data:image/png;base64,'+av){
+    a.avatar = 'data:image/png;base64,'+av;
+    setAcct(a); renderAvatar();
+  }
+}
+
 function libKey(){ var e = acctEmail(); return 'gh_lib_' + (e ? e.replace(/[^a-z0-9]/gi, '_') : 'guest') + '_'; }
 function libGet(k){ if(!getAcct()) return []; try{ return JSON.parse(localStorage.getItem(libKey()+k)||'[]')||[]; }catch(e){ return []; } }
 function libSet(k, arr){ if(!getAcct()) return; localStorage.setItem(libKey()+k, JSON.stringify(arr.slice(0,120))); }
@@ -602,7 +636,8 @@ async function doLogin(){
   if(!acc.Salt || !acc.Hash){ toast('该账号暂不支持密码登录'); return; }
   var h = await pbkdf2Hash(p, acc.Salt);
   if(h !== acc.Hash){ toast('密码错误'); return; }
-  setAcct({email:acc.Email, nick:acc.Nickname || String(acc.Email).split('@')[0]});
+  setAcct({email:acc.Email, nick:acc.Nickname || String(acc.Email).split('@')[0],
+           avatar: acc.Avatar ? ('data:image/png;base64,'+acc.Avatar) : ''});
   document.getElementById('lgPass').value = '';
   toast('登录成功');
   showPage('mine');
@@ -632,7 +667,7 @@ async function doRegister(){
   old.push(acc);
   var ok = await pushAccounts(old);
   if(!ok){ toast('注册失败，请稍后再试'); return; }
-  setAcct({email:mail, nick:nick});
+  setAcct({email:mail, nick:nick, avatar:''});
   document.getElementById('rgPass').value = '';
   toast('注册成功');
   showPage('mine');
@@ -677,6 +712,8 @@ function renderProfile(){
   var nickEl = document.getElementById('profNick'), subEl = document.getElementById('profSub');
   if(nickEl) nickEl.textContent = a ? (a.nick || a.email) : '点击登录';
   if(subEl) subEl.textContent = a ? '账号已登录，历史与收藏保存在本机' : '登录后同步历史与收藏';
+  renderAvatar();
+  if(a) syncAvatar(false);
   var logoutRow = document.getElementById('logoutRow');
   if(logoutRow) logoutRow.style.display = a ? 'flex' : 'none';
 
