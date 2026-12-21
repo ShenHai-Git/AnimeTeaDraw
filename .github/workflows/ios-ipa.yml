@@ -1,0 +1,48 @@
+name: ios-ipa
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-ipa.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode
+        run: xcodebuild -version && xcode-select -p
+
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/AnimeTeaDraw.xcodeproj -target AnimeTeaDraw \
+            -configuration Release -sdk iphoneos \
+            CONFIGURATION_BUILD_DIR="$PWD/build_out" ONLY_ACTIVE_ARCH=NO ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee build.log
+          ls -la build_out/
+          mkdir -p out/Payload
+          cp -R build_out/AnimeTeaDraw.app out/Payload/
+          cd out && zip -qry AnimeTeaDraw-1.0.0-ios.ipa Payload
+          unzip -l AnimeTeaDraw-1.0.0-ios.ipa | head -20
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeTeaDraw-ipa
+          path: out/AnimeTeaDraw-1.0.0-ios.ipa
+
+      - name: Attach to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-unsigned-v1
+          name: iOS 未签名 IPA（自签用）
+          body: 动漫茶绘 iOS 首版未签名包，用 Sideloadly / AltStore 自行签名安装。
+          files: out/AnimeTeaDraw-1.0.0-ios.ipa
