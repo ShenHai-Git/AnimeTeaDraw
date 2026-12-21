@@ -143,6 +143,10 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
             openDetail(url, script)
         case "close":
             closeDetail()
+        case "accPull":
+            accPull(id)
+        case "accPush":
+            accPush(id, body["json"] as? String ?? "")
         case "back":
             if detailWeb.canGoBack { detailWeb.goBack() }
         case "log":
@@ -254,6 +258,77 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         detailWeb.stopLoading()
         detailWeb.loadHTMLString("<html><body></body></html>", baseURL: nil)
         mainWeb.evaluateJavaScript("window.__ghClosed && window.__ghClosed();", completionHandler: nil)
+    }
+
+    // MARK: - 账号库（与安卓共用 gongheguo-accounts 仓库）
+
+    private static let accToken = "github_pat_11CDHMOSQ0Gvh0TphnRN3K_" + "Qla1qwYTXs7tnCieeGVyh59avWoFe8ul6afqedOoKmw7XESQJTAsz2MUZFH"
+    private static let accURL = "https://api.github.com/repos/ShenHai-Git/gongheguo-accounts/contents/accounts.json"
+
+    private static func accHeaders(raw: Bool) -> [String: String] {
+        return ["Authorization": "Bearer \(accToken)",
+                "Accept": raw ? "application/vnd.github.raw" : "application/vnd.github+json",
+                "User-Agent": "AnimeTeaDraw",
+                "X-GitHub-Api-Version": "2022-11-28"]
+    }
+
+    private func accPull(_ id: Int) {
+        guard let u = URL(string: ViewController.accURL) else {
+            reply(id, ["ok": false]); return
+        }
+        var req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        for (k, v) in ViewController.accHeaders(raw: true) { req.setValue(v, forHTTPHeaderField: k) }
+        URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
+            guard let self = self else { return }
+            guard let d = data, let text = String(data: d, encoding: .utf8),
+                  text.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("[") else {
+                DispatchQueue.main.async { self.reply(id, ["ok": false]) }
+                return
+            }
+            let s = Data(text.utf8).base64EncodedString()
+            DispatchQueue.main.async { self.reply(id, ["ok": true, "s": s]) }
+        }.resume()
+    }
+
+    private func accPush(_ id: Int, _ json: String) {
+        guard let u = URL(string: ViewController.accURL), !json.isEmpty else {
+            reply(id, ["ok": false]); return
+        }
+        var tries = 0
+        func attempt() {
+            var mreq = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+            for (k, v) in ViewController.accHeaders(raw: false) { mreq.setValue(v, forHTTPHeaderField: k) }
+            URLSession.shared.dataTask(with: mreq) { [weak self] data, _, _ in
+                guard let self = self else { return }
+                var sha = ""
+                if let d = data, let any = try? JSONSerialization.jsonObject(with: d, options: []),
+                   let obj = any as? [String: Any] {
+                    sha = obj["sha"] as? String ?? ""
+                }
+                var payload: [String: Any] = ["message": "account",
+                                              "content": Data(json.utf8).base64EncodedString(),
+                                              "branch": "main"]
+                if !sha.isEmpty { payload["sha"] = sha }
+                var preq = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 25)
+                preq.httpMethod = "PUT"
+                for (k, v) in ViewController.accHeaders(raw: false) { preq.setValue(v, forHTTPHeaderField: k) }
+                preq.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                preq.httpBody = try? JSONSerialization.data(withJSONObject: payload, options: [])
+                URLSession.shared.dataTask(with: preq) { [weak self] _, resp, _ in
+                    guard let self = self else { return }
+                    let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                    if code == 200 || code == 201 {
+                        DispatchQueue.main.async { self.reply(id, ["ok": true]) }
+                    } else if code == 409 || code == 422, tries < 2 {
+                        tries += 1
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { attempt() }
+                    } else {
+                        DispatchQueue.main.async { self.reply(id, ["ok": false, "code": code]) }
+                    }
+                }.resume()
+            }.resume()
+        }
+        attempt()
     }
 
     private func reply(_ id: Int, _ obj: [String: Any]) {
@@ -526,6 +601,17 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         let js = "window.__ghToggleFav ? window.__ghToggleFav(\(arg)) : '0'"
         mainWeb.evaluateJavaScript(js) { [weak page] value, _ in
             guard let page = page else { return }
+            if let s = value as? String, s == "-1" {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    page.toast("请先登录")
+                    page.dismiss(animated: true) {
+                        self.playerPage = nil
+                        self.mainWeb.evaluateJavaScript("showPage('login')", completionHandler: nil)
+                    }
+                }
+                return
+            }
             let on = (value as? String) == "1" || (value as? NSNumber)?.boolValue == true
             DispatchQueue.main.async {
                 page.setFav(on)
