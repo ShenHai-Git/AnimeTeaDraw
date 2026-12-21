@@ -1276,6 +1276,8 @@ final class PlayPageViewController: UIViewController {
         fsBottom.alpha = 1
         barsHidden = false
         if isFullscreen { scheduleHide() } else { invalidateHide() }
+        setNeedsStatusBarAppearanceUpdate()
+        if #available(iOS 11.0, *) { setNeedsUpdateOfHomeIndicatorAutoHidden() }
         view.setNeedsLayout()
         view.layoutIfNeeded()
     }
@@ -1335,12 +1337,19 @@ final class PlayPageViewController: UIViewController {
         }
         panelOpen = true
         invalidateHide()
-        panelWidth = min(320, max(240, view.bounds.width * 0.55))
-        panel.isHidden = false
-        panel.frame = CGRect(x: view.bounds.width, y: 0, width: panelWidth, height: view.bounds.height)
-        layoutPanel()
-        UIView.animate(withDuration: 0.25) { self.layoutPanel() }
         rebuildPanelChips()
+        panelWidth = min(320, max(240, view.bounds.width * 0.55))
+        let h = view.bounds.height
+        panel.isHidden = false
+        panel.frame = CGRect(x: view.bounds.width, y: 0, width: panelWidth, height: h)
+        panelTitle.frame = CGRect(x: 16, y: view.safeAreaInsets.top + 14, width: panelWidth - 32, height: 24)
+        let top = view.safeAreaInsets.top + 50
+        panelScroll.frame = CGRect(x: 0, y: top, width: panelWidth, height: h - top)
+        panelScroll.contentInset = UIEdgeInsets(top: 4, left: 0, bottom: 30, right: 0)
+        UIView.animate(withDuration: 0.25) {
+            self.panel.frame = CGRect(x: self.view.bounds.width - self.panelWidth, y: 0,
+                                      width: self.panelWidth, height: h)
+        }
     }
 
     private func closePanelIfNeeded() {
