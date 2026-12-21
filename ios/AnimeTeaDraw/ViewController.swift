@@ -1037,8 +1037,6 @@ final class PlayPageViewController: UIViewController {
         loadingOverlay.frame = CGRect(x: 0, y: 0, width: w, height: videoBox.bounds.height)
         loadingLabel.frame = CGRect(x: 0, y: videoBox.bounds.height / 2 - 10, width: w, height: 20)
         tipLabel.frame = CGRect(x: w / 2 - 100, y: videoBox.bounds.height / 2 - 22, width: 200, height: 44)
-
-        if !panel.isHidden || panelOpen { layoutPanel() }
     }
 
     private func layoutPanel() {
@@ -1295,6 +1293,7 @@ final class PlayPageViewController: UIViewController {
         }, completion: { _ in
             self.view.setNeedsLayout()
             self.view.layoutIfNeeded()
+            if !self.panel.isHidden { self.layoutPanel() }
         })
     }
 
