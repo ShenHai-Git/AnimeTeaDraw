@@ -990,24 +990,24 @@ final class PlayPageViewController: UIViewController {
             videoBox.frame = view.bounds
             playerLayer?.frame = videoBox.bounds
 
-            fsTopBar.frame = CGRect(x: 0, y: 0, width: w, height: 44 + safeTop)
-            fsExit.frame = CGRect(x: 6, y: safeTop, width: 40, height: 40)
-            fsTitle.frame = CGRect(x: 50, y: safeTop, width: max(80, w - 340), height: 40)
+            fsTopBar.frame = CGRect(x: 0, y: 0, width: w, height: 40 + safeTop)
+            fsExit.frame = CGRect(x: 4, y: safeTop, width: 40, height: 40)
+            fsTitle.frame = CGRect(x: 44, y: safeTop, width: max(80, w - 340), height: 40)
 
-            let bottomH: CGFloat = 104
-            fsBottom.frame = CGRect(x: 0, y: h - bottomH - safeBottom, width: w, height: bottomH)
-            fsRow1.frame = CGRect(x: 0, y: 6, width: w, height: 32)
-            fsRow2.frame = CGRect(x: 0, y: 46, width: w, height: 44)
+            let bottomH: CGFloat = 76
+            fsBottom.frame = CGRect(x: 0, y: h - bottomH - max(4, safeBottom), width: w, height: bottomH)
+            fsRow1.frame = CGRect(x: 0, y: 0, width: w, height: 30)
+            fsRow2.frame = CGRect(x: 0, y: 32, width: w, height: 40)
 
-            fCur.frame = CGRect(x: 14, y: 0, width: 54, height: 32)
-            fDur.frame = CGRect(x: w - 68, y: 0, width: 54, height: 32)
-            fSlider.frame = CGRect(x: 76, y: 0, width: max(80, w - 152), height: 32)
+            fCur.frame = CGRect(x: 8, y: 0, width: 56, height: 30)
+            fDur.frame = CGRect(x: w - 64, y: 0, width: 56, height: 30)
+            fSlider.frame = CGRect(x: 70, y: 0, width: max(80, w - 140), height: 30)
 
-            fPlay.frame = CGRect(x: 14, y: 2, width: 40, height: 40)
-            fBack10.frame = CGRect(x: 62, y: 2, width: 40, height: 40)
-            fFwd10.frame = CGRect(x: 110, y: 2, width: 40, height: 40)
-            fExit.frame = CGRect(x: w - 100, y: 2, width: 88, height: 40)
-            fEp.frame = CGRect(x: w - 156, y: 2, width: 50, height: 40)
+            fPlay.frame = CGRect(x: 4, y: 0, width: 44, height: 40)
+            fBack10.frame = CGRect(x: 52, y: 0, width: 44, height: 40)
+            fFwd10.frame = CGRect(x: 100, y: 0, width: 44, height: 40)
+            fExit.frame = CGRect(x: w - 92, y: 0, width: 88, height: 40)
+            fEp.frame = CGRect(x: w - 148, y: 0, width: 52, height: 40)
         } else {
             let videoH = w * 9.0 / 16.0
             videoBox.frame = CGRect(x: 0, y: 0, width: w, height: videoH + safeTop)
@@ -1077,7 +1077,7 @@ final class PlayPageViewController: UIViewController {
             layer.videoGravity = .resizeAspect
             layer.backgroundColor = UIColor.black.cgColor
             playerLayer = layer
-            videoBox.layer.addSublayer(layer)
+            videoBox.layer.insertSublayer(layer, at: 0)
         }
         item = newItem
 
