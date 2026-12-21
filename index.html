@@ -93,11 +93,11 @@
     font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:4px;
     background:rgba(0,0,0,.22);color:#ffe2d0;letter-spacing:.2px;white-space:nowrap
   }
-  .meta{display:flex;flex-wrap:wrap;gap:0;border-top:1px solid var(--line);padding-top:22px}
-  .meta .m{padding-right:28px;margin-right:28px;border-right:1px solid var(--line)}
+  .meta{display:flex;flex-wrap:nowrap;gap:0;border-top:1px solid var(--line);padding-top:22px}
+  .meta .m{padding-right:16px;margin-right:16px;border-right:1px solid var(--line)}
   .meta .m:last-child{border:0;margin:0;padding:0}
   .meta .m span{display:block;font-size:11.5px;color:var(--mute);letter-spacing:.6px;margin-bottom:3px}
-  .meta .m b{font-size:18px;font-weight:800}
+  .meta .m b{font-size:15px;font-weight:800;white-space:nowrap}
 
   /* ===== 通用区块 ===== */
   .sec{padding:74px 0;border-bottom:1px solid var(--line)}
@@ -195,8 +195,9 @@
     .shell{width:calc(100% - 36px)}
     .cta{flex-direction:column;align-items:stretch}
     .btn{width:100%}
+    .meta{flex-wrap:wrap;gap:14px 0}
     .meta .m{padding-right:18px;margin-right:18px}
-    .meta .m b{font-size:16px}
+    .meta .m b{font-size:14px}
   }
 </style>
 </head>
