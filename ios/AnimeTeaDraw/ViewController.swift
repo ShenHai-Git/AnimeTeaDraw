@@ -1527,7 +1527,7 @@ final class GhImageHandler: NSObject, WKURLSchemeHandler {
     private lazy var dir: URL = {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         let d = base.appendingPathComponent("ghimg", isDirectory: true)
-        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true, completion: nil)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true, attributes: nil)
         return d
     }()
 
