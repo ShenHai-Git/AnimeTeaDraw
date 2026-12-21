@@ -766,7 +766,12 @@ final class PlayPageViewController: UIViewController {
         pDur.textAlignment = .right
         pBar.addSubview(pDur)
 
-        pFull.setTitle("⛶", for: .normal)
+        if let img = UIImage(systemName: "arrow.up.left.and.arrow.down.right") {
+            pFull.setImage(img, for: .normal)
+            pFull.tintColor = .white
+        } else {
+            pFull.setTitle("⛶", for: .normal)
+        }
         pFull.setTitleColor(.white, for: .normal)
         pFull.titleLabel?.font = UIFont.systemFont(ofSize: 18, weight: .bold)
         pFull.addTarget(self, action: #selector(enterFullscreen), for: .touchUpInside)
