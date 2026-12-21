@@ -291,6 +291,7 @@ function bindCards(root){
 /* ============ 首页 ============ */
 var curChan = 'rec';
 var cache = {};
+var chanNodes = {};
 
 function renderChans(){
   var box = document.getElementById('chans');
@@ -305,6 +306,14 @@ function renderChans(){
 
 async function loadHome(){
   var body = document.getElementById('homeBody');
+  var key = curChan;
+  var cachedNode = chanNodes[key];
+  if (cachedNode) {
+    body.innerHTML = '';
+    body.appendChild(cachedNode);
+    window.scrollTo(0, 0);
+    return;
+  }
   if (curChan === 'rec') return loadRec(body);
   body.innerHTML = '<div class="empty">加载中…</div>';
   var ch = CHANNELS.filter(function(c){return c.k===curChan;})[0];
@@ -314,15 +323,25 @@ async function loadHome(){
     var data = JSON.parse(b64utf8(r.s));
     var list = (data.items||[]).filter(function(x){return x.title && x.url;});
     if(!list.length) throw new Error('没有解析到内容');
-    body.innerHTML = '<div class="sect"><div class="sh"><i></i>'+ch.t+'<span style="font-size:12px;color:var(--sub);font-weight:700">共 '+list.length+' 部</span></div>'+
+    var node = document.createElement('div');
+    node.innerHTML = '<div class="sect"><div class="sh"><i></i>'+ch.t+'<span style="font-size:12px;color:var(--sub);font-weight:700">共 '+list.length+' 部</span></div>'+
       '<div class="grid">'+list.map(function(it){return cardHtml(it, ch.t);}).join('')+'</div></div>';
-    bindCards(body);
+    bindCards(node);
+    chanNodes[key] = node;
+    body.innerHTML = '';
+    body.appendChild(node);
   }catch(e){
     body.innerHTML = '<div class="empty">暂时没有内容' + (e && e.message ? '（'+esc(e.message)+'）' : '') + '</div>';
   }
 }
 
 async function loadRec(body){
+  var cachedNode = chanNodes['rec'];
+  if (cachedNode) {
+    body.innerHTML = '';
+    body.appendChild(cachedNode);
+    return;
+  }
   body.innerHTML = '<div class="empty">加载中…</div>';
   try{
     var r = await gh('fetch', {url: BIMI + '/', referer: BIMI + '/'});
@@ -353,8 +372,12 @@ async function loadRec(body){
         list.slice(0,9).map(function(it){return cardHtml(it, '');}).join('')+'</div></div>';
     });
     if(!out) throw new Error('empty');
-    body.innerHTML = out;
-    bindCards(body);
+    var node = document.createElement('div');
+    node.innerHTML = out;
+    bindCards(node);
+    chanNodes['rec'] = node;
+    body.innerHTML = '';
+    body.appendChild(node);
   }catch(e){
     body.innerHTML = '<div class="empty">推荐加载失败，请下拉重试</div>';
   }
