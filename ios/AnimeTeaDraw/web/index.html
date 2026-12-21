@@ -74,6 +74,16 @@ img{display:block}
 .libAll{font-size:11.5px;color:var(--sub);padding:5px 0 5px 10px}
 .libEmpty{background:#fff;border-radius:14px;padding:30px 20px;text-align:center;color:var(--sub);font-size:13px}
 .libEmpty .ic{font-size:30px;color:#C9C9C9;margin-bottom:8px}
+.authCard{margin:8px 14px;background:#fff;border-radius:14px;padding:16px}
+.authTabs{display:flex;gap:22px;margin-bottom:14px}
+.authTab{font-size:16px;color:var(--sub);padding-bottom:6px}
+.authTab.on{color:var(--accent);border-bottom:2px solid var(--accent)}
+.authField{margin-bottom:10px}
+.authField input{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:#F7F8FA;
+  padding:0 14px;font-size:15px;font-weight:700;color:var(--text);outline:none}
+.authBtn{height:48px;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;
+  display:flex;align-items:center;justify-content:center;margin-top:6px}
+.authTip{margin-top:14px;font-size:11px;color:var(--sub);text-align:center}
 .row{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--line);font-size:15px}
 .row:last-child{border-bottom:0}
 .row b{color:var(--sub);font-size:13px}
@@ -137,10 +147,10 @@ img{display:block}
   <div class="hd"><div style="font-size:26px;padding:4px 0 6px">我的</div></div>
   <div class="profHead">
     <div class="profTop">
-      <div class="pavatar">👤</div>
-      <div class="pnames">
-        <div class="pnick">动漫茶绘用户</div>
-        <div class="psub">历史与收藏保存在本机</div>
+      <div class="pavatar" id="profAvatar">👤</div>
+      <div class="pnames" id="profNames">
+        <div class="pnick" id="profNick">点击登录</div>
+        <div class="psub" id="profSub">登录后同步历史与收藏</div>
       </div>
     </div>
     <div class="pvip">
@@ -172,12 +182,34 @@ img{display:block}
   </div>
   <div class="mine" style="margin-top:0">
     <div class="row"><div>当前版本</div><b>iOS 1.0.0</b></div>
-    <div class="row"><div>播放内核</div><b>WebKit · HLS</b></div>
     <div class="row" id="clearCache"><div>清理缓存</div><b>›</b></div>
     <div class="row"><div>关于动漫茶绘</div><b>›</b></div>
+    <div class="row" id="logoutRow" style="display:none"><div style="color:#E5484D">退出登录</div><b>›</b></div>
   </div>
-  <div style="margin:16px 14px;font-size:12px;color:var(--sub);line-height:1.7">
-    动漫茶绘 iOS 首版。内容来自公开影视站点，播放使用系统原生播放器。
+</div>
+
+<!-- 登录 / 注册 -->
+<div class="page" id="pg-login">
+  <div class="searchTop">
+    <div class="backline"><div class="b" id="loginBack">‹</div><div style="flex:1">账号</div></div>
+  </div>
+  <div class="authCard">
+    <div class="authTabs">
+      <div class="authTab on" id="authTabLogin">登录</div>
+      <div class="authTab" id="authTabReg">注册</div>
+    </div>
+    <div id="authLogin">
+      <div class="authField"><input id="lgUser" placeholder="昵称 / 邮箱" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+      <div class="authField"><input id="lgPass" type="password" placeholder="密码"></div>
+      <div class="authBtn" id="btnLogin">登录</div>
+    </div>
+    <div id="authReg" style="display:none">
+      <div class="authField"><input id="rgNick" placeholder="昵称（2-16 个字）"></div>
+      <div class="authField"><input id="rgMail" placeholder="邮箱" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+      <div class="authField"><input id="rgPass" type="password" placeholder="密码（至少 6 位）"></div>
+      <div class="authBtn" id="btnReg">注册并登录</div>
+    </div>
+    <div class="authTip">账号与电脑版、手机版互通</div>
   </div>
 </div>
 
@@ -327,6 +359,7 @@ function absUrl(u, base){
 var playing = false;
 async function openCard(u, t, img){
   if(!u || playing) return;
+  if(!getAcct()){ toast('请先登录'); showPage('login'); return; }
   playing = true;
   recHistory({url:u, title:t||'', img:img||'', t:Date.now()});
   var r = null;
@@ -511,18 +544,116 @@ function loadTask(){
   document.getElementById('signState').style.color = 'var(--sub)';
 }
 
-/* ============ 我的 ============ */
-function libGet(k){ try{ return JSON.parse(localStorage.getItem('gh_lib_'+k)||'[]')||[]; }catch(e){ return []; } }
-function libSet(k, arr){ localStorage.setItem('gh_lib_'+k, JSON.stringify(arr.slice(0,120))); }
+/* ============ 我的 / 账号 ============ */
+function getAcct(){ try{ return JSON.parse(localStorage.getItem('gh_acct')||'null'); }catch(e){ return null; } }
+function setAcct(a){ if(a) localStorage.setItem('gh_acct', JSON.stringify(a)); else localStorage.removeItem('gh_acct'); }
+function acctEmail(){ var a = getAcct(); return a ? (a.email||'') : ''; }
+function acctNick(){ var a = getAcct(); return a ? (a.nick || (a.email||'').split('@')[0]) : ''; }
+window.__ghIsLogged = function(){ return getAcct() ? '1' : '0'; };
+
+function libKey(){ var e = acctEmail(); return 'gh_lib_' + (e ? e.replace(/[^a-z0-9]/gi, '_') : 'guest') + '_'; }
+function libGet(k){ if(!getAcct()) return []; try{ return JSON.parse(localStorage.getItem(libKey()+k)||'[]')||[]; }catch(e){ return []; } }
+function libSet(k, arr){ if(!getAcct()) return; localStorage.setItem(libKey()+k, JSON.stringify(arr.slice(0,120))); }
+
+async function pullAccounts(){
+  try{
+    var r = await gh('accPull', {});
+    if(!r || !r.ok || !r.s) return null;
+    var arr = JSON.parse(b64utf8(r.s));
+    return Array.isArray(arr) ? arr : null;
+  }catch(e){ return null; }
+}
+async function pushAccounts(list){
+  try{
+    var r = await gh('accPush', {json: JSON.stringify(list)});
+    return !!(r && r.ok);
+  }catch(e){ return false; }
+}
+function b64ToBytes(b64){
+  var bin = atob(b64), out = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function bytesToB64(bytes){
+  var s = '';
+  for(var i=0;i<bytes.length;i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+async function pbkdf2Hash(pwd, saltB64){
+  var salt = b64ToBytes(saltB64);
+  var key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pwd), {name:'PBKDF2'}, false, ['deriveBits']);
+  var bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt:salt, iterations:120000, hash:'SHA-256'}, key, 256);
+  return bytesToB64(new Uint8Array(bits));
+}
+function nowISO(){ return new Date().toISOString(); }
+
+async function doLogin(){
+  var u = (document.getElementById('lgUser').value||'').trim();
+  var p = document.getElementById('lgPass').value||'';
+  if(!u){ toast('请输入昵称或邮箱'); return; }
+  if(!p){ toast('请输入密码'); return; }
+  toast('登录中…');
+  var list = await pullAccounts();
+  if(!list){ toast('网络异常，请稍后再试'); return; }
+  var acc = null, i;
+  for(i=0;i<list.length;i++){ var a=list[i]; if(a && a.Email && String(a.Email).toLowerCase()===u.toLowerCase()) acc=a; }
+  if(!acc){ for(i=0;i<list.length;i++){ var b=list[i]; if(b && b.Nickname && String(b.Nickname).toLowerCase()===u.toLowerCase()) acc=b; } }
+  if(!acc || acc.DeletedAt){ toast('账号不存在或密码错误'); return; }
+  if(!acc.Salt || !acc.Hash){ toast('该账号暂不支持密码登录'); return; }
+  var h = await pbkdf2Hash(p, acc.Salt);
+  if(h !== acc.Hash){ toast('密码错误'); return; }
+  setAcct({email:acc.Email, nick:acc.Nickname || String(acc.Email).split('@')[0]});
+  document.getElementById('lgPass').value = '';
+  toast('登录成功');
+  showPage('mine');
+}
+
+async function doRegister(){
+  var nick = (document.getElementById('rgNick').value||'').trim();
+  var mail = (document.getElementById('rgMail').value||'').trim();
+  var pwd = document.getElementById('rgPass').value||'';
+  if(nick.length < 2 || nick.length > 16){ toast('昵称需 2-16 个字'); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ toast('请输入正确的邮箱'); return; }
+  if(pwd.length < 6){ toast('密码至少 6 位'); return; }
+  toast('注册中…');
+  var list = await pullAccounts();
+  if(!list){ toast('网络异常，请稍后再试'); return; }
+  for(var i=0;i<list.length;i++){
+    var a = list[i];
+    if(a && a.Email && String(a.Email).toLowerCase()===mail.toLowerCase() && !a.DeletedAt){ toast('该邮箱已注册'); return; }
+  }
+  var saltBytes = new Uint8Array(16);
+  crypto.getRandomValues(saltBytes);
+  var salt = bytesToB64(saltBytes);
+  var hash = await pbkdf2Hash(pwd, salt);
+  var now = nowISO();
+  var acc = {Email:mail, Nickname:nick, Salt:salt, Hash:hash, CreatedAt:now, UpdatedAt:now, VerifiedAt:now};
+  var old = list.filter(function(x){ return x && x.Email && String(x.Email).toLowerCase() !== mail.toLowerCase(); });
+  old.push(acc);
+  var ok = await pushAccounts(old);
+  if(!ok){ toast('注册失败，请稍后再试'); return; }
+  setAcct({email:mail, nick:nick});
+  document.getElementById('rgPass').value = '';
+  toast('注册成功');
+  showPage('mine');
+}
+
+function doLogout(){
+  setAcct(null);
+  toast('已退出登录');
+  renderProfile();
+}
+
 function recHistory(it){
-  if(!it || !it.url) return;
+  if(!getAcct() || !it || !it.url) return;
   var arr = libGet('hist').filter(function(x){ return x.url !== it.url; });
   arr.unshift({url:it.url, title:it.title||'', img:it.img||'', t:it.t||Date.now()});
   libSet('hist', arr);
 }
-function favOn(u){ return libGet('fav').some(function(x){ return x.url === u; }); }
+function favOn(u){ if(!getAcct()) return false; return libGet('fav').some(function(x){ return x.url === u; }); }
 window.__ghIsFav = function(u){ return favOn(u) ? '1' : '0'; };
 window.__ghToggleFav = function(o){
+  if(!getAcct()) return '-1';
   if(!o || !o.url) return '0';
   var arr = libGet('fav'), i = -1;
   for(var j=0;j<arr.length;j++){ if(arr[j].url === o.url){ i = j; break; } }
@@ -542,16 +673,31 @@ function relTime(t){
 var profileTab = 'hist';
 var libAllOpen = false;
 function renderProfile(){
+  var a = getAcct();
+  var nickEl = document.getElementById('profNick'), subEl = document.getElementById('profSub');
+  if(nickEl) nickEl.textContent = a ? (a.nick || a.email) : '点击登录';
+  if(subEl) subEl.textContent = a ? '账号已登录，历史与收藏保存在本机' : '登录后同步历史与收藏';
+  var logoutRow = document.getElementById('logoutRow');
+  if(logoutRow) logoutRow.style.display = a ? 'flex' : 'none';
+
   var hist = libGet('hist'), fav = libGet('fav');
   var tabHis = document.getElementById('tabHis'), tabFav = document.getElementById('tabFav');
   if(!tabHis) return;
-  tabHis.textContent = '历史 ' + hist.length;
-  tabFav.textContent = '收藏 ' + fav.length;
+  tabHis.textContent = a ? ('历史 ' + hist.length) : '历史';
+  tabFav.textContent = a ? ('收藏 ' + fav.length) : '收藏';
   tabHis.className = 'libTab' + (profileTab === 'hist' ? ' on' : '');
   tabFav.className = 'libTab' + (profileTab === 'fav' ? ' on' : '');
-  var list = profileTab === 'hist' ? hist : fav;
   var body = document.getElementById('libBody');
   var all = document.getElementById('libAll');
+  if(!a){
+    body.innerHTML = '<div class="libEmpty"><div class="ic">▤</div>登录后查看更多内容'+
+      '<div style="margin-top:16px"><span id="goLogin" style="display:inline-block;background:var(--accent);color:#fff;font-size:13px;padding:10px 28px;border-radius:6px">去登录</span></div></div>';
+    var gl = document.getElementById('goLogin');
+    if(gl) gl.onclick = function(){ showPage('login'); };
+    if(all) all.style.visibility = 'hidden';
+    return;
+  }
+  var list = profileTab === 'hist' ? hist : fav;
   if(!list.length){
     body.innerHTML = '<div class="libEmpty"><div class="ic">'+(profileTab === 'hist' ? '◷' : '☆')+'</div>'+
       (profileTab === 'hist' ? '还没有观看记录' : '还没有收藏作品')+'</div>';
@@ -572,7 +718,34 @@ function renderProfile(){
 document.getElementById('tabHis').onclick = function(){ profileTab = 'hist'; libAllOpen = false; renderProfile(); };
 document.getElementById('tabFav').onclick = function(){ profileTab = 'fav'; libAllOpen = false; renderProfile(); };
 document.getElementById('libAll').onclick = function(){ libAllOpen = !libAllOpen; renderProfile(); };
-document.getElementById('vipBtn').onclick = function(){ toast('会员兑换暂未开放'); };
+document.getElementById('vipBtn').onclick = function(){
+  if(!getAcct()){ showPage('login'); return; }
+  toast('会员兑换暂未开放');
+};
+document.getElementById('profAvatar').onclick = function(){
+  if(!getAcct()){ showPage('login'); return; }
+  toast('资料编辑暂未开放');
+};
+document.getElementById('profNames').onclick = function(){
+  if(!getAcct()){ showPage('login'); return; }
+  toast('资料编辑暂未开放');
+};
+document.getElementById('loginBack').onclick = function(){ showPage('mine'); };
+document.getElementById('authTabLogin').onclick = function(){
+  document.getElementById('authTabLogin').className = 'authTab on';
+  document.getElementById('authTabReg').className = 'authTab';
+  document.getElementById('authLogin').style.display = 'block';
+  document.getElementById('authReg').style.display = 'none';
+};
+document.getElementById('authTabReg').onclick = function(){
+  document.getElementById('authTabReg').className = 'authTab on';
+  document.getElementById('authTabLogin').className = 'authTab';
+  document.getElementById('authLogin').style.display = 'none';
+  document.getElementById('authReg').style.display = 'block';
+};
+document.getElementById('btnLogin').onclick = function(){ doLogin(); };
+document.getElementById('btnReg').onclick = function(){ doRegister(); };
+document.getElementById('logoutRow').onclick = function(){ doLogout(); };
 document.getElementById('settingsEntry').onclick = function(){ showPage('settings'); };
 document.getElementById('settingsBack').onclick = function(){ showPage('mine'); };
 document.getElementById('clearCache').onclick = function(){
@@ -582,7 +755,7 @@ document.getElementById('clearCache').onclick = function(){
 
 /* ============ 切换 ============ */
 function showPage(k){
-  ['home','search','new','task','mine','settings'].forEach(function(x){
+  ['home','search','new','task','mine','settings','login'].forEach(function(x){
     document.getElementById('pg-'+x).className = 'page' + (x===k?' on':'');
   });
   document.getElementById('tabbar').style.display = (k==='home'||k==='new'||k==='task'||k==='mine') ? 'flex' : 'none';
