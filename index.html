@@ -235,10 +235,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
           <span>下载安卓版</span>
         </a>
-        <span class="btn soon" id="iosBtn" role="button" tabindex="0" aria-disabled="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
-          <span>iOS 版</span><span class="tagnew">暂不支持</span>
-        </span>
       </div>
       <div class="meta">
         <div class="m"><span>当前版本</span><b>桌面 1.0.3 · 安卓 1.1.5</b></div>
@@ -348,7 +344,6 @@
     </div>
     <div class="faq">
       <div class="q"><h4><s>Q</s><span>支持哪些系统？</span></h4><p>Windows 10 / 11（64 位）与 Android 8 及以上；macOS、Linux 暂不提供。</p></div>
-      <div class="q"><h4><s>Q</s><span>有没有 iOS 版？</span></h4><p>暂时没有。iOS 还需要完成 IPA 打包与签名流程，未开放下载，页面上标注为「暂不支持」。</p></div>
       <div class="q"><h4><s>Q</s><span>需要注册或登录吗？</span></h4><p>不需要。安装后直接可用，浏览、搜索、播放都不要求账号。</p></div>
       <div class="q"><h4><s>Q</s><span>安装提示「未知发布者」要紧吗？</span></h4><p>这是未做商业签名的常规提示，不代表文件有问题。点「更多信息」再选「仍要运行」即可继续。</p></div>
       <div class="q"><h4><s>Q</s><span>怎么升级到新版本？</span></h4><p>回到本页下载最新安装包，电脑与安卓都可以直接覆盖安装，原有收藏与记录会保留。</p></div>
@@ -373,25 +368,5 @@
 
 <div class="toast" id="toast"></div>
 
-<script>
-  (function(){
-    var toast = document.getElementById('toast');
-    var timer = null;
-    function tip(msg){
-      toast.textContent = msg;
-      toast.classList.add('on');
-      clearTimeout(timer);
-      timer = setTimeout(function(){ toast.classList.remove('on'); }, 2600);
-    }
-    var ios = document.getElementById('iosBtn');
-    ['click','keydown'].forEach(function(ev){
-      ios.addEventListener(ev, function(e){
-        if(ev === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        tip('iOS 版暂不支持下载，目前只提供 Windows 版与安卓版。');
-      });
-    });
-  })();
-</script>
 </body>
 </html>
