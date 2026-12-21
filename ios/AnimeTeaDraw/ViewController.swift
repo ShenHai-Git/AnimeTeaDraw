@@ -2,6 +2,19 @@ import UIKit
 import WebKit
 import AVFoundation
 
+struct Episode {
+    let num: String
+    let label: String
+    let url: String
+}
+
+struct PlayInfo {
+    let stream: String
+    let episodes: [Episode]
+    let title: String
+    let pageUrl: String
+}
+
 final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
 
     static let kUA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
@@ -25,14 +38,16 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
     private var pollLeft = 0
 
     // 原生播放解析任务
-    private var pendingPlayId = -1
-    private var playDetailUrl = ""
-    private var playTitle = ""
-    private var playPageUrl = ""
-    private var playDepth = 0
-    private var playTicks = 0
-    private var triedFrames: [String] = []
-    private var playTimer: Timer?
+    private var resolving = false
+    private var resolveDetailUrl = ""
+    private var resolveTitle = ""
+    private var resolvePageUrl = ""
+    private var resolveDepth = 0
+    private var resolveTicks = 0
+    private var resolveTried: [String] = []
+    private var resolveDone: ((PlayInfo?) -> Void)?
+    private var lastDetailUrl = ""
+    private var playerPage: PlayPageViewController?
 
     private let uaMobile = ViewController.kUA
 
@@ -246,12 +261,10 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
 
     // MARK: - 原生播放：地址推导
 
-    /// 由作品详情地址推导出真正的播放页地址
     private func playPageURL(for detail: String) -> String? {
         let lower = detail.lowercased()
         guard let host = URL(string: detail)?.host?.lowercased() else { return nil }
 
-        // 4K 站（国剧/日剧/美剧/韩剧/番剧/剧场版/豆瓣/最近更新/新片）
         if host.contains("cz4k") || host.contains("4kcz") {
             if lower.contains("/v_play/") { return detail }
             if let mid = firstMatch(detail, pattern: #"/movie/(\d+)"#) {
@@ -262,7 +275,6 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
             return nil
         }
 
-        // 哔咪站（推荐 / 搜索）
         if host.contains("bimiacg") {
             if lower.contains("/play/") { return detail }
             if let bid = firstMatch(detail, pattern: #"/bangumi/(?:bi/)?(\d+)"#) {
@@ -286,7 +298,7 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
     // MARK: - 原生播放：解析链路
 
     private func startPlay(_ id: Int, _ url: String, _ title: String) {
-        guard pendingPlayId == -1 else {
+        guard !resolving else {
             reply(id, ["ok": false, "msg": "正在解析中"])
             return
         }
@@ -294,19 +306,34 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
             reply(id, ["ok": false, "msg": "该页面暂不支持原生播放"])
             return
         }
-        pendingPlayId = id
-        playDetailUrl = url
-        playTitle = title
-        playPageUrl = page
-        playDepth = 0
-        playTicks = 0
-        triedFrames = []
-        resolveLoad(page, referer: url)
+        beginResolve(pageUrl: page, referer: url, title: title) { [weak self] info in
+            guard let self = self else { return }
+            if let info = info {
+                self.reply(id, ["ok": true, "url": info.stream])
+                self.lastDetailUrl = url
+                self.presentPlay(info)
+            } else {
+                self.reply(id, ["ok": false, "msg": "没有找到可播放的地址"])
+            }
+        }
+    }
+
+    private func beginResolve(pageUrl: String, referer: String, title: String,
+                              done: @escaping (PlayInfo?) -> Void) {
+        resolving = true
+        resolveDetailUrl = referer
+        resolveTitle = title
+        resolvePageUrl = pageUrl
+        resolveDepth = 0
+        resolveTicks = 0
+        resolveTried = []
+        resolveDone = done
+        resolveLoad(pageUrl, referer: referer)
     }
 
     private func resolveLoad(_ urlStr: String, referer: String) {
         playwrightStop()
-        guard let url = URL(string: urlStr) else { failPlay("地址无效"); return }
+        guard let url = URL(string: urlStr) else { finishResolve(nil); return }
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         req.setValue(uaMobile, forHTTPHeaderField: "User-Agent")
         if !referer.isEmpty { req.setValue(referer, forHTTPHeaderField: "Referer") }
@@ -319,8 +346,9 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         playTimer = nil
     }
 
+    private var playTimer: Timer?
+
     private func nudgePlayer() {
-        // 静音触发一次播放，让播放器把真实地址请求出去
         let js = "(function(){try{var vs=document.querySelectorAll('video');for(var i=0;i<vs.length;i++){try{vs[i].muted=true;vs[i].play()}catch(e){}}}catch(e){}" +
             "try{var ifs=document.querySelectorAll('iframe');for(var j=0;j<ifs.length;j++){try{var w=ifs[j].contentWindow;try{if(w.artplayer)w.artplayer.play();if(w.art)w.art.play();}catch(e){}var cd=ifs[j].contentDocument;if(cd){var v2=cd.querySelectorAll('video');for(var k=0;k<v2.length;k++){try{v2[k].muted=true;v2[k].play()}catch(e){}}}}catch(e){}}}catch(e){}" +
             "return 'ok';})()"
@@ -328,60 +356,80 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
     }
 
     private func pollPlay() {
-        guard pendingPlayId >= 0 else { return }
-        playTicks += 1
-        if playTicks == 3 || playTicks == 8 { nudgePlayer() }
+        guard resolving else { return }
+        resolveTicks += 1
+        if resolveTicks == 3 || resolveTicks == 8 { nudgePlayer() }
 
         playWeb.evaluateJavaScript(ViewController.extractJS) { value, _ in
-            guard self.pendingPlayId >= 0 else { return }
+            guard self.resolving else { return }
             let text = (value as? String) ?? ""
             let obj = ViewController.jsonObject(text)
             let streams = (obj["streams"] as? [String]) ?? []
             let frames = (obj["frames"] as? [String]) ?? []
 
             if let s = streams.first {
-                self.playStream(s)
+                self.finishResolve(self.makeInfo(stream: s, obj: obj))
                 return
             }
 
-            if self.playTicks >= 8, self.playDepth < 2 {
-                if let f = frames.first(where: { !self.triedFrames.contains($0) && !$0.isEmpty }) {
-                    self.triedFrames.append(f)
+            if self.resolveTicks >= 8, self.resolveDepth < 2 {
+                if let f = frames.first(where: { !self.resolveTried.contains($0) && !$0.isEmpty }) {
+                    self.resolveTried.append(f)
                     self.tryFrame(f)
                     return
                 }
             }
 
-            if self.playTicks >= 30 {
-                self.failPlay("没有找到可播放的地址")
+            if self.resolveTicks >= 30 {
+                self.finishResolve(nil)
                 return
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.pollPlay() }
         }
     }
 
-    /// 先用 URLSession 直抓播放器壳页，抓不到再丢进 WebView
+    private func makeInfo(stream: String, obj: [String: Any]) -> PlayInfo {
+        var eps: [Episode] = []
+        var seen = Set<String>()
+        if let raw = obj["eps"] as? [[String: Any]] {
+            for e in raw {
+                let u = (e["u"] as? String) ?? ""
+                let n = (e["n"] as? String) ?? ""
+                let l = (e["l"] as? String) ?? n
+                if u.isEmpty || n.isEmpty { continue }
+                if seen.contains(u) { continue }
+                seen.insert(u)
+                eps.append(Episode(num: n, label: l, url: u))
+            }
+        }
+        eps.sort { (Int($0.num) ?? 0) < (Int($1.num) ?? 0) }
+
+        let rawTitle = ((obj["title"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = rawTitle.isEmpty ? resolveTitle : rawTitle
+        return PlayInfo(stream: stream, episodes: eps, title: title, pageUrl: resolvePageUrl)
+    }
+
     private func tryFrame(_ frameUrl: String) {
         var req = URLRequest(url: URL(string: frameUrl) ?? URL(string: "about:blank")!,
                              cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         req.setValue(uaMobile, forHTTPHeaderField: "User-Agent")
-        req.setValue(playPageUrl, forHTTPHeaderField: "Referer")
+        req.setValue(resolvePageUrl, forHTTPHeaderField: "Referer")
 
         URLSession.shared.dataTask(with: req) { data, _, _ in
             DispatchQueue.main.async {
-                guard self.pendingPlayId >= 0 else { return }
+                guard self.resolving else { return }
                 if let data = data,
                    let html = String(data: data, encoding: .utf8),
                    let stream = self.extractStream(from: html) {
-                    self.playStream(stream)
+                    self.finishResolve(self.makeInfo(stream: stream, obj: [:]))
                     return
                 }
-                if self.playDepth < 2 {
-                    self.playDepth += 1
-                    self.playTicks = 0
-                    self.resolveLoad(frameUrl, referer: self.playDetailUrl)
+                if self.resolveDepth < 2 {
+                    self.resolveDepth += 1
+                    self.resolveTicks = 0
+                    self.resolveLoad(frameUrl, referer: self.resolveDetailUrl)
                 } else {
-                    self.failPlay("播放器没有给出视频地址")
+                    self.finishResolve(nil)
                 }
             }
         }.resume()
@@ -411,28 +459,49 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         return nil
     }
 
-    private func playStream(_ stream: String) {
-        let id = pendingPlayId
-        pendingPlayId = -1
+    private func finishResolve(_ info: PlayInfo?) {
+        resolving = false
         playwrightStop()
         playWeb.stopLoading()
         playWeb.loadHTMLString("<html><body></body></html>", baseURL: nil)
-        reply(id, ["ok": true, "url": stream])
-
-        guard let url = URL(string: stream) else { return }
-        let vc = PlayerViewController(stream: url, referer: playPageUrl, title: playTitle)
-        vc.modalPresentationStyle = .fullScreen
-        vc.modalTransitionStyle = .crossDissolve
-        present(vc, animated: true, completion: nil)
+        let done = resolveDone
+        resolveDone = nil
+        done?(info)
     }
 
-    private func failPlay(_ msg: String) {
-        let id = pendingPlayId
-        pendingPlayId = -1
-        playwrightStop()
-        playWeb.stopLoading()
-        playWeb.loadHTMLString("<html><body></body></html>", baseURL: nil)
-        reply(id, ["ok": false, "msg": msg])
+    private func presentPlay(_ info: PlayInfo) {
+        if let existing = playerPage {
+            existing.play(info: info)
+            return
+        }
+        let page = PlayPageViewController(info: info)
+        page.onSelectEpisode = { [weak self] ep, pg in
+            self?.resolveEpisode(ep, page: pg)
+        }
+        page.onCloseSelf = { [weak self] in
+            self?.playerPage = nil
+        }
+        page.modalPresentationStyle = .fullScreen
+        page.modalTransitionStyle = .coverVertical
+        playerPage = page
+        present(page, animated: true, completion: nil)
+    }
+
+    private func resolveEpisode(_ ep: Episode, page: PlayPageViewController) {
+        guard !resolving else {
+            page.toast("正在解析中…")
+            return
+        }
+        page.setLoading(true)
+        beginResolve(pageUrl: ep.url, referer: lastDetailUrl, title: page.movieTitle) { [weak page] info in
+            guard let page = page else { return }
+            page.setLoading(false)
+            if let info = info {
+                page.play(info: info)
+            } else {
+                page.toast("这一集暂时无法播放")
+            }
+        }
     }
 
     private static func jsonObject(_ text: String) -> [String: Any] {
@@ -442,9 +511,10 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         return dict
     }
 
-    /// 在播放页里找真实视频地址：video / artplayer / 资源列表 / iframe
-    private static let extractJS: String = "(function(){try{" +
-        "var d=document,out={streams:[],frames:[],title:''};" +
+    /// 在播放页里找真实视频地址和集数
+    private static let extractJS: String = "(function(){" +
+        "try{" +
+        "var d=document,out={streams:[],frames:[],title:'',eps:[],cur:''};" +
         "function abs(u){try{return new URL(u,location.href).href}catch(e){return u||''}}" +
         "function add(s){if(!s)return; s=String(s).replace(/\\\\u002F/g,'/').replace(/&amp;/g,'&');" +
         "if(s.indexOf('data:')===0)return; if(s.indexOf('/cache/d41d8cd9')>=0)return;" +
@@ -458,6 +528,19 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         "while(en<t.length&&'?#&=%/:._-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.indexOf(t.charAt(en))>=0)en++;" +
         "add(t.substring(st,en));}pos=idx+k.length;}}}" +
         "try{var h=d.querySelector('h1');out.title=((h&&h.textContent)||d.title||'').replace(/\\s+/g,' ').trim().slice(0,80);}catch(e){}" +
+        "try{out.cur=location.href;}catch(e){}" +
+        "try{" +
+        "var links=d.querySelectorAll('a[href]');var seen={};" +
+        "for(var li=0;li<links.length&&out.eps.length<300;li++){" +
+        "var a=links[li],hr=a.getAttribute('href')||'',tx=(a.textContent||'').replace(/\\s+/g,'').trim();" +
+        "if(!hr)continue;" +
+        "var isPlay=(hr.indexOf('/v_play/')>=0)||(/\\/play\\/\\d+/.test(hr));if(!isPlay)continue;" +
+        "var mm=tx.match(/\\d{1,4}/);if(!mm)continue;" +
+        "if(!/^(第?\\d{1,4}[集话]?|EP?\\d{1,4}|更新至第?\\d{1,4}[集话]?)$/i.test(tx))continue;" +
+        "var uu=abs(hr);if(seen[uu])continue;seen[uu]=1;" +
+        "var on=(uu===location.href)||/(^|\\s)(on|active|cur|current|selected|pbplay)(\\s|$)/i.test(a.className||'');" +
+        "out.eps.push({n:mm[0],l:tx,u:uu,on:on});}" +
+        "}catch(e){}" +
         "try{var vs=d.querySelectorAll('video');for(var i=0;i<vs.length;i++){add(vs[i].currentSrc);add(vs[i].getAttribute('src'));var ss=vs[i].querySelectorAll('source');for(var j=0;j<ss.length;j++)add(ss[j].getAttribute('src'));}}catch(e){}" +
         "try{var a=window.artplayer||window.art;if(a){add(a.url);if(a.option)add(a.option.url);}}catch(e){}" +
         "try{if(window.xingchaoArt){add(window.xingchaoArt.url);if(window.xingchaoArt.option)add(window.xingchaoArt.option.url);}}catch(e){}" +
@@ -469,7 +552,7 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         "try{var w=fr.contentWindow;if(w.xingchaoArt){add(w.xingchaoArt.url);}}catch(e){}" +
         "try{scan(cd.documentElement?cd.documentElement.innerHTML:'');}catch(e){}" +
         "try{var fp=fr.contentWindow.performance.getEntriesByType('resource');for(var z=0;z<fp.length;z++)add(fp[z].name);}catch(e){}}}}catch(e){}" +
-        "return JSON.stringify(out);}catch(e){return '{\"streams\":[],\"frames\":[],\"title\":\"\"}'}})()"
+        "return JSON.stringify(out);}catch(e){return '{\"streams\":[],\"frames\":[],\"title\":\"\",\"eps\":[],\"cur\":\"\"}'}})()"
 
     // MARK: - navigation
 
@@ -485,12 +568,12 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         if webView == scrapeWeb { finishScrape(nil) }
-        if webView == playWeb && pendingPlayId >= 0 { failPlay("页面加载失败") }
+        if webView == playWeb && resolving { finishResolve(nil) }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if webView == scrapeWeb { finishScrape(nil) }
-        if webView == playWeb && pendingPlayId >= 0 { failPlay("页面加载失败") }
+        if webView == playWeb && resolving { finishResolve(nil) }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -498,238 +581,548 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
     }
 }
 
-// MARK: - 原生播放页
+// MARK: - 原生播放页（竖屏播放 + 选集 + 全屏转横屏）
 
-final class PlayerViewController: UIViewController {
+final class PlayPageViewController: UIViewController {
 
-    private let stream: URL
-    private let referer: String
-    private let movieTitle: String
+    private var info: PlayInfo
+    private var referer: String
+    var movieTitle: String
+    private var episodes: [Episode]
+    private var currentUrl: String
+
+    var onSelectEpisode: ((Episode, PlayPageViewController) -> Void)?
+    var onCloseSelf: (() -> Void)?
 
     private var player: AVPlayer?
     private var playerLayer: AVPlayerLayer?
     private var timeObserver: Any?
+    private var item: AVPlayerItem?
 
-    private let topBar = UIView()
-    private let bottomBar = UIView()
-    private let backButton = UIButton(type: .system)
+    private let brand = UIColor(red: 0.184, green: 0.502, blue: 0.929, alpha: 1.0)
+    private let chipBg = UIColor(red: 0.949, green: 0.953, blue: 0.961, alpha: 1.0)
+    private let chipText = UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
+
+    // 竖屏
+    private let videoBox = UIView()
+    private let detailsScroll = UIScrollView()
+    private let contentView = UIView()
     private let titleLabel = UILabel()
-    private let playButton = UIButton(type: .system)
-    private let back10Button = UIButton(type: .system)
-    private let forward10Button = UIButton(type: .system)
-    private let slider = UISlider()
-    private let curLabel = UILabel()
-    private let durLabel = UILabel()
-    private let spinner = UIActivityIndicatorView(style: .large)
+    private let metaLabel = UILabel()
+    private let epHeader = UILabel()
+    private let epScroll = UIScrollView()
+    private let epRow = UIView()
+    private let backButton = UIButton(type: .system)
     private let tipLabel = UILabel()
+
+    // 竖屏控制
+    private let pBar = UIView()
+    private let pPlay = UIButton(type: .system)
+    private let pSlider = UISlider()
+    private let pCur = UILabel()
+    private let pDur = UILabel()
+    private let pFull = UIButton(type: .system)
+
+    // 全屏控制
+    private let fsTopBar = UIView()
+    private let fsTitle = UILabel()
+    private let fsExit = UIButton(type: .system)
+    private let fsBottom = UIView()
+    private let fsRow1 = UIView()
+    private let fsRow2 = UIView()
+    private let fPlay = UIButton(type: .system)
+    private let fBack10 = UIButton(type: .system)
+    private let fFwd10 = UIButton(type: .system)
+    private let fEp = UIButton(type: .system)
+    private let fExit = UIButton(type: .system)
+    private let fSlider = UISlider()
+    private let fCur = UILabel()
+    private let fDur = UILabel()
+    private let spinner = UIActivityIndicatorView(style: .whiteLarge)
+
+    // 选集面板
+    private let panel = UIView()
+    private let panelTitle = UILabel()
+    private let panelScroll = UIScrollView()
+    private let panelContent = UIView()
+    private var panelOpen = false
+    private var panelWidth: CGFloat = 300
+
     private var hideTimer: Timer?
     private var scrubbing = false
+    private var isFullscreen = false
+    private var barsHidden = false
+    private var loadingOverlay = UIView()
+    private var loadingLabel = UILabel()
 
-    init(stream: URL, referer: String, title: String) {
-        self.stream = stream
-        self.referer = referer
-        self.movieTitle = title
+    init(info: PlayInfo) {
+        self.info = info
+        self.referer = info.pageUrl
+        self.movieTitle = info.title
+        self.episodes = info.episodes
+        self.currentUrl = info.pageUrl
         super.init(nibName: nil, bundle: nil)
         modalPresentationCapturesStatusBarAppearance = true
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override var prefersStatusBarHidden: Bool { true }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
-    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .allButUpsideDown }
+    override var prefersStatusBarHidden: Bool { isFullscreen }
+    override var prefersHomeIndicatorAutoHidden: Bool { isFullscreen }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        isFullscreen ? .landscapeRight : .portrait
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .black
+        view.backgroundColor = .white
 
-        let asset = AVURLAsset(url: stream, options: [
+        buildVideoBox()
+        buildDetails()
+        buildFullscreen()
+
+        loadingOverlay.backgroundColor = UIColor(white: 0.06, alpha: 1)
+        loadingOverlay.isHidden = true
+        view.addSubview(loadingOverlay)
+        loadingLabel.text = "视频正在加载中…"
+        loadingLabel.textColor = .white
+        loadingLabel.font = UIFont.systemFont(ofSize: 14, weight: .bold)
+        loadingLabel.textAlignment = .center
+        loadingOverlay.addSubview(loadingLabel)
+
+        spinner.color = .white
+        videoBox.addSubview(spinner)
+
+        tipLabel.textColor = .white
+        tipLabel.font = UIFont.systemFont(ofSize: 13, weight: .bold)
+        tipLabel.textAlignment = .center
+        tipLabel.numberOfLines = 2
+        tipLabel.backgroundColor = UIColor.black.withAlphaComponent(0.7)
+        tipLabel.layer.cornerRadius = 8
+        tipLabel.clipsToBounds = true
+        tipLabel.isHidden = true
+        view.addSubview(tipLabel)
+
+        loadStream(info.stream)
+        UIApplication.shared.isIdleTimerDisabled = true
+
+        let tap = UITapGestureRecognizer(target: self, action: #selector(onTapVideo))
+        tap.delegate = self
+        videoBox.addGestureRecognizer(tap)
+    }
+
+    // MARK: - 竖屏 UI
+
+    private func buildVideoBox() {
+        videoBox.backgroundColor = .black
+        videoBox.clipsToBounds = true
+        view.addSubview(videoBox)
+
+        backButton.setTitle("‹", for: .normal)
+        backButton.setTitleColor(.white, for: .normal)
+        backButton.titleLabel?.font = UIFont.systemFont(ofSize: 26, weight: .bold)
+        backButton.backgroundColor = UIColor.black.withAlphaComponent(0.45)
+        backButton.layer.cornerRadius = 18
+        backButton.addTarget(self, action: #selector(closeSelf), for: .touchUpInside)
+        videoBox.addSubview(backButton)
+
+        pBar.backgroundColor = UIColor.black.withAlphaComponent(0.4)
+        videoBox.addSubview(pBar)
+
+        pPlay.setTitle("▶", for: .normal)
+        pPlay.setTitleColor(.white, for: .normal)
+        pPlay.titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .bold)
+        pPlay.addTarget(self, action: #selector(togglePlay), for: .touchUpInside)
+        pBar.addSubview(pPlay)
+
+        pSlider.minimumValue = 0
+        pSlider.maximumValue = 1
+        pSlider.minimumTrackTintColor = brand
+        pSlider.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.35)
+        pSlider.setThumbImage(UIImage(), for: .normal)
+        pSlider.addTarget(self, action: #selector(sliderChanged), for: .valueChanged)
+        pSlider.addTarget(self, action: #selector(sliderStart), for: [.touchDown])
+        pSlider.addTarget(self, action: #selector(sliderEnd), for: [.touchUpInside, .touchUpOutside, .touchCancel])
+        pBar.addSubview(pSlider)
+
+        pCur.textColor = .white
+        pCur.font = UIFont.systemFont(ofSize: 11, weight: .bold)
+        pCur.text = "00:00"
+        pCur.textAlignment = .center
+        pBar.addSubview(pCur)
+
+        pDur.textColor = UIColor.white.withAlphaComponent(0.8)
+        pDur.font = UIFont.systemFont(ofSize: 11, weight: .bold)
+        pDur.text = "00:00"
+        pDur.textAlignment = .right
+        pBar.addSubview(pDur)
+
+        pFull.setTitle("⛶", for: .normal)
+        pFull.setTitleColor(.white, for: .normal)
+        pFull.titleLabel?.font = UIFont.systemFont(ofSize: 18, weight: .bold)
+        pFull.addTarget(self, action: #selector(enterFullscreen), for: .touchUpInside)
+        pBar.addSubview(pFull)
+    }
+
+    private func buildDetails() {
+        detailsScroll.backgroundColor = .white
+        detailsScroll.showsVerticalScrollIndicator = false
+        view.addSubview(detailsScroll)
+        contentView.backgroundColor = .white
+        detailsScroll.addSubview(contentView)
+
+        titleLabel.text = movieTitle
+        titleLabel.textColor = UIColor(red: 0.07, green: 0.07, blue: 0.07, alpha: 1)
+        titleLabel.font = UIFont.systemFont(ofSize: 18, weight: .bold)
+        titleLabel.numberOfLines = 2
+        contentView.addSubview(titleLabel)
+
+        metaLabel.text = "动漫茶绘 · 原生播放"
+        metaLabel.textColor = UIColor(red: 0.45, green: 0.47, blue: 0.5, alpha: 1)
+        metaLabel.font = UIFont.systemFont(ofSize: 12, weight: .bold)
+        contentView.addSubview(metaLabel)
+
+        epHeader.text = "选集"
+        epHeader.textColor = UIColor(red: 0.07, green: 0.07, blue: 0.07, alpha: 1)
+        epHeader.font = UIFont.systemFont(ofSize: 17, weight: .bold)
+        contentView.addSubview(epHeader)
+
+        epScroll.showsHorizontalScrollIndicator = false
+        epScroll.alwaysBounceHorizontal = true
+        contentView.addSubview(epScroll)
+        epScroll.addSubview(epRow)
+        rebuildPortraitChips()
+    }
+
+    private func rebuildPortraitChips() {
+        epRow.subviews.forEach { $0.removeFromSuperview() }
+        let chipW: CGFloat = 52
+        let chipH: CGFloat = 46
+        let gap: CGFloat = 8
+        var x: CGFloat = 0
+        if episodes.isEmpty {
+            let lab = UILabel(frame: CGRect(x: 0, y: 0, width: 220, height: chipH))
+            lab.text = "正在获取选集…"
+            lab.textColor = UIColor(red: 0.55, green: 0.57, blue: 0.6, alpha: 1)
+            lab.font = UIFont.systemFont(ofSize: 13, weight: .bold)
+            epRow.addSubview(lab)
+        }
+        for ep in episodes {
+            let btn = makeChip(ep: ep, width: chipW, height: chipH)
+            btn.frame = CGRect(x: x, y: 0, width: chipW, height: chipH)
+            epRow.addSubview(btn)
+            x += chipW + gap
+        }
+        let width = max(x, 240)
+        epRow.frame = CGRect(x: 0, y: 0, width: width, height: chipH)
+        epScroll.contentSize = CGSize(width: width + 32, height: chipH)
+    }
+
+    private func makeChip(ep: Episode, width: CGFloat, height: CGFloat) -> UIButton {
+        let on = ep.url == currentUrl || (!currentEpNum().isEmpty && ep.num == currentEpNum())
+        let btn = UIButton(type: .custom)
+        btn.setTitle(shortLabel(ep.num), for: .normal)
+        btn.setTitleColor(on ? .white : chipText, for: .normal)
+        btn.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .bold)
+        btn.backgroundColor = on ? brand : chipBg
+        btn.layer.cornerRadius = 8
+        btn.tag = episodes.firstIndex(where: { $0.url == ep.url }) ?? 0
+        btn.addTarget(self, action: #selector(tapEpisode(_:)), for: .touchUpInside)
+        return btn
+    }
+
+    private func shortLabel(_ n: String) -> String {
+        return n
+    }
+
+    private func currentEpNum() -> String {
+        if let ep = episodes.first(where: { $0.url == currentUrl }) { return ep.num }
+        return ""
+    }
+
+    // MARK: - 全屏 UI
+
+    private func buildFullscreen() {
+        fsTopBar.backgroundColor = UIColor.black.withAlphaComponent(0.5)
+        fsTopBar.isHidden = true
+        view.addSubview(fsTopBar)
+
+        fsExit.setTitle("‹", for: .normal)
+        fsExit.setTitleColor(.white, for: .normal)
+        fsExit.titleLabel?.font = UIFont.systemFont(ofSize: 24, weight: .bold)
+        fsExit.addTarget(self, action: #selector(exitFullscreen), for: .touchUpInside)
+        fsTopBar.addSubview(fsExit)
+
+        fsTitle.text = movieTitle
+        fsTitle.textColor = .white
+        fsTitle.font = UIFont.systemFont(ofSize: 15, weight: .bold)
+        fsTopBar.addSubview(fsTitle)
+
+        fsBottom.isHidden = true
+        view.addSubview(fsBottom)
+        fsBottom.addSubview(fsRow1)
+        fsBottom.addSubview(fsRow2)
+
+        fCur.textColor = .white
+        fCur.font = UIFont.systemFont(ofSize: 12, weight: .bold)
+        fCur.text = "00:00"
+        fsRow1.addSubview(fCur)
+
+        fDur.textColor = UIColor.white.withAlphaComponent(0.8)
+        fDur.font = UIFont.systemFont(ofSize: 12, weight: .bold)
+        fDur.text = "00:00"
+        fDur.textAlignment = .right
+        fsRow1.addSubview(fDur)
+
+        fSlider.minimumValue = 0
+        fSlider.maximumValue = 1
+        fSlider.minimumTrackTintColor = brand
+        fSlider.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.35)
+        fSlider.addTarget(self, action: #selector(sliderChanged), for: .valueChanged)
+        fSlider.addTarget(self, action: #selector(sliderStart), for: [.touchDown])
+        fSlider.addTarget(self, action: #selector(sliderEnd), for: [.touchUpInside, .touchUpOutside, .touchCancel])
+        fsRow1.addSubview(fSlider)
+
+        fPlay.setTitle("▶", for: .normal)
+        fPlay.setTitleColor(.white, for: .normal)
+        fPlay.titleLabel?.font = UIFont.systemFont(ofSize: 20, weight: .bold)
+        fPlay.addTarget(self, action: #selector(togglePlay), for: .touchUpInside)
+        fsRow2.addSubview(fPlay)
+
+        fBack10.setTitle("↺", for: .normal)
+        fBack10.setTitleColor(.white, for: .normal)
+        fBack10.titleLabel?.font = UIFont.systemFont(ofSize: 20, weight: .bold)
+        fBack10.addTarget(self, action: #selector(jumpBack), for: .touchUpInside)
+        fsRow2.addSubview(fBack10)
+
+        fFwd10.setTitle("↻", for: .normal)
+        fFwd10.setTitleColor(.white, for: .normal)
+        fFwd10.titleLabel?.font = UIFont.systemFont(ofSize: 20, weight: .bold)
+        fFwd10.addTarget(self, action: #selector(jumpForward), for: .touchUpInside)
+        fsRow2.addSubview(fFwd10)
+
+        fEp.setTitle("选集", for: .normal)
+        fEp.setTitleColor(.white, for: .normal)
+        fEp.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .bold)
+        fEp.addTarget(self, action: #selector(togglePanel), for: .touchUpInside)
+        fsRow2.addSubview(fEp)
+
+        fExit.setTitle("退出全屏", for: .normal)
+        fExit.setTitleColor(.white, for: .normal)
+        fExit.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .bold)
+        fExit.addTarget(self, action: #selector(exitFullscreen), for: .touchUpInside)
+        fsRow2.addSubview(fExit)
+
+        panel.backgroundColor = UIColor(red: 0.08, green: 0.09, blue: 0.11, alpha: 0.98)
+        panel.isHidden = true
+        view.addSubview(panel)
+
+        panelTitle.text = "视频选集"
+        panelTitle.textColor = .white
+        panelTitle.font = UIFont.systemFont(ofSize: 16, weight: .bold)
+        panel.addSubview(panelTitle)
+
+        panelScroll.showsVerticalScrollIndicator = true
+        panelScroll.addSubview(panelContent)
+        panel.addSubview(panelScroll)
+        rebuildPanelChips()
+    }
+
+    private func rebuildPanelChips() {
+        panelContent.subviews.forEach { $0.removeFromSuperview() }
+        panelTitle.text = episodes.isEmpty ? "视频选集" : "视频选集(更新至第\(episodes.count)集)"
+        guard !episodes.isEmpty else {
+            let lab = UILabel(frame: CGRect(x: 16, y: 0, width: 220, height: 30))
+            lab.text = "正在获取集数…"
+            lab.textColor = UIColor.white.withAlphaComponent(0.6)
+            lab.font = UIFont.systemFont(ofSize: 13, weight: .bold)
+            panelContent.addSubview(lab)
+            panelContent.frame = CGRect(x: 0, y: 0, width: panelWidth, height: 40)
+            panelScroll.contentSize = CGSize(width: panelWidth, height: 40)
+            return
+        }
+        let inset: CGFloat = 16
+        let gap: CGFloat = 8
+        let cols = 3
+        let w = (panelWidth - inset * 2 - gap * CGFloat(cols - 1)) / CGFloat(cols)
+        let h: CGFloat = 40
+        var i = 0
+        for ep in episodes {
+            let row = i / cols
+            let col = i % cols
+            let x = inset + CGFloat(col) * (w + gap)
+            let y = CGFloat(row) * (h + gap)
+            let btn = makeChip(ep: ep, width: w, height: h)
+            btn.frame = CGRect(x: x, y: y, width: w, height: h)
+            panelContent.addSubview(btn)
+            i += 1
+        }
+        let rows = (episodes.count + cols - 1) / cols
+        let height = CGFloat(rows) * (h + gap) + 6
+        panelContent.frame = CGRect(x: 0, y: 0, width: panelWidth, height: height)
+        panelScroll.contentSize = CGSize(width: panelWidth, height: height)
+    }
+
+    // MARK: - 布局
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let w = view.bounds.width
+        let h = view.bounds.height
+        let safeTop = view.safeAreaInsets.top
+        let safeBottom = view.safeAreaInsets.bottom
+
+        if isFullscreen {
+            videoBox.frame = view.bounds
+            playerLayer?.frame = videoBox.bounds
+
+            fsTopBar.frame = CGRect(x: 0, y: 0, width: w, height: 44 + safeTop)
+            fsExit.frame = CGRect(x: 6, y: safeTop, width: 40, height: 40)
+            fsTitle.frame = CGRect(x: 50, y: safeTop, width: max(80, w - 340), height: 40)
+
+            let bottomH: CGFloat = 104
+            fsBottom.frame = CGRect(x: 0, y: h - bottomH - safeBottom, width: w, height: bottomH)
+            fsRow1.frame = CGRect(x: 0, y: 6, width: w, height: 32)
+            fsRow2.frame = CGRect(x: 0, y: 46, width: w, height: 44)
+
+            fCur.frame = CGRect(x: 14, y: 0, width: 54, height: 32)
+            fDur.frame = CGRect(x: w - 68, y: 0, width: 54, height: 32)
+            fSlider.frame = CGRect(x: 76, y: 0, width: max(80, w - 152), height: 32)
+
+            fPlay.frame = CGRect(x: 14, y: 2, width: 40, height: 40)
+            fBack10.frame = CGRect(x: 62, y: 2, width: 40, height: 40)
+            fFwd10.frame = CGRect(x: 110, y: 2, width: 40, height: 40)
+            fExit.frame = CGRect(x: w - 100, y: 2, width: 88, height: 40)
+            fEp.frame = CGRect(x: w - 156, y: 2, width: 50, height: 40)
+        } else {
+            let videoH = w * 9.0 / 16.0
+            videoBox.frame = CGRect(x: 0, y: 0, width: w, height: videoH + safeTop)
+            playerLayer?.frame = CGRect(x: 0, y: safeTop, width: w, height: videoH)
+
+            backButton.frame = CGRect(x: 8, y: safeTop + 8, width: 36, height: 36)
+            let barH: CGFloat = 34
+            pBar.frame = CGRect(x: 0, y: videoBox.bounds.height - barH, width: w, height: barH)
+            pPlay.frame = CGRect(x: 8, y: 0, width: 30, height: barH)
+            pFull.frame = CGRect(x: w - 38, y: 0, width: 30, height: barH)
+            pCur.frame = CGRect(x: 40, y: 0, width: 38, height: barH)
+            pDur.frame = CGRect(x: w - 82, y: 0, width: 42, height: barH)
+            pSlider.frame = CGRect(x: 82, y: 0, width: max(60, w - 168), height: barH)
+
+            detailsScroll.frame = CGRect(x: 0, y: videoBox.bounds.height, width: w, height: h - videoBox.bounds.height)
+            let inset: CGFloat = 16
+            titleLabel.frame = CGRect(x: inset, y: 16, width: w - inset * 2, height: 44)
+            metaLabel.frame = CGRect(x: inset, y: 62, width: w - inset * 2, height: 18)
+            epHeader.frame = CGRect(x: inset, y: 96, width: 100, height: 26)
+            epScroll.frame = CGRect(x: 0, y: 130, width: w, height: 46)
+            epScroll.contentInset = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)
+            contentView.frame = CGRect(x: 0, y: 0, width: w, height: 200)
+            detailsScroll.contentSize = CGSize(width: w, height: 200)
+        }
+
+        spinner.center = CGPoint(x: videoBox.bounds.width / 2, y: videoBox.bounds.height / 2)
+        loadingOverlay.frame = CGRect(x: 0, y: 0, width: w, height: videoBox.bounds.height)
+        loadingLabel.frame = CGRect(x: 0, y: videoBox.bounds.height / 2 - 10, width: w, height: 20)
+        tipLabel.frame = CGRect(x: w / 2 - 100, y: videoBox.bounds.height / 2 - 22, width: 200, height: 44)
+
+        if !panel.isHidden || panelOpen { layoutPanel() }
+    }
+
+    private func layoutPanel() {
+        panelWidth = min(320, max(240, view.bounds.width * 0.55))
+        let h = view.bounds.height
+        let x = view.bounds.width - panelWidth
+        panel.frame = CGRect(x: panelOpen ? x : view.bounds.width, y: 0, width: panelWidth, height: h)
+        panelTitle.frame = CGRect(x: 16, y: view.safeAreaInsets.top + 14, width: panelWidth - 32, height: 24)
+        let top = view.safeAreaInsets.top + 50
+        panelScroll.frame = CGRect(x: 0, y: top, width: panelWidth, height: h - top)
+        panelScroll.contentInset = UIEdgeInsets(top: 4, left: 0, bottom: 30, right: 0)
+    }
+
+    // MARK: - 播放
+
+    private func loadStream(_ stream: String) {
+        guard let url = URL(string: stream) else { return }
+        let asset = AVURLAsset(url: url, options: [
             "AVURLAssetHTTPHeaderFieldsKey": [
                 "Referer": referer,
                 "User-Agent": ViewController.kUA
             ]
         ])
-        let item = AVPlayerItem(asset: asset)
-        let p = AVPlayer(playerItem: item)
-        p.automaticallyWaitsToMinimizeStalling = true
-        player = p
+        let newItem = AVPlayerItem(asset: asset)
 
-        let layer = AVPlayerLayer(player: p)
-        layer.videoGravity = .resizeAspect
-        layer.frame = view.bounds
-        view.layer.addSublayer(layer)
-        playerLayer = layer
+        if let old = item {
+            old.removeObserver(self, forKeyPath: #keyPath(AVPlayerItem.status))
+            NotificationCenter.default.removeObserver(self, name: .AVPlayerItemFailedToPlayToEndTime, object: old)
+        }
 
-        buildTopBar()
-        buildBottomBar()
+        if let p = player {
+            p.replaceCurrentItem(with: newItem)
+        } else {
+            let p = AVPlayer(playerItem: newItem)
+            p.automaticallyWaitsToMinimizeStalling = true
+            player = p
+            let layer = AVPlayerLayer(player: p)
+            layer.videoGravity = .resizeAspect
+            layer.backgroundColor = UIColor.black.cgColor
+            playerLayer = layer
+            videoBox.layer.addSublayer(layer)
+        }
+        item = newItem
 
-        spinner.color = .white
-        spinner.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(spinner)
+        newItem.addObserver(self, forKeyPath: #keyPath(AVPlayerItem.status), options: [.new], context: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(itemFailed),
+                                               name: .AVPlayerItemFailedToPlayToEndTime, object: newItem)
+        installTimeObserverIfNeeded()
         spinner.startAnimating()
-
-        tipLabel.text = "视频正在加载中…"
-        tipLabel.textColor = UIColor.white.withAlphaComponent(0.85)
-        tipLabel.font = UIFont.systemFont(ofSize: 14, weight: .bold)
-        tipLabel.textAlignment = .center
-        tipLabel.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(tipLabel)
-
-        NSLayoutConstraint.activate([
-            spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            spinner.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -10),
-            tipLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            tipLabel.topAnchor.constraint(equalTo: spinner.bottomAnchor, constant: 12)
-        ])
-
-        addObservers(item: item)
-        installTimeObserver()
-        p.play()
-        UIApplication.shared.isIdleTimerDisabled = true
-        scheduleHide()
-
-        let tap = UITapGestureRecognizer(target: self, action: #selector(toggleBars))
-        tap.delegate = self
-        view.addGestureRecognizer(tap)
-    }
-
-    private func buildTopBar() {
-        topBar.translatesAutoresizingMaskIntoConstraints = false
-        topBar.backgroundColor = UIColor.black.withAlphaComponent(0.55)
-        view.addSubview(topBar)
-
-        backButton.translatesAutoresizingMaskIntoConstraints = false
-        backButton.setTitle("‹", for: .normal)
-        backButton.setTitleColor(.white, for: .normal)
-        backButton.titleLabel?.font = UIFont.systemFont(ofSize: 26, weight: .bold)
-        backButton.addTarget(self, action: #selector(closeSelf), for: .touchUpInside)
-        topBar.addSubview(backButton)
-
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.text = movieTitle
-        titleLabel.textColor = .white
-        titleLabel.font = UIFont.systemFont(ofSize: 16, weight: .bold)
-        titleLabel.lineBreakMode = .byTruncatingTail
-        topBar.addSubview(titleLabel)
-
-        NSLayoutConstraint.activate([
-            topBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            topBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            topBar.topAnchor.constraint(equalTo: view.topAnchor),
-            topBar.heightAnchor.constraint(equalToConstant: 48),
-
-            backButton.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 10),
-            backButton.centerYAnchor.constraint(equalTo: topBar.centerYAnchor),
-            backButton.widthAnchor.constraint(equalToConstant: 40),
-            backButton.heightAnchor.constraint(equalToConstant: 40),
-
-            titleLabel.leadingAnchor.constraint(equalTo: backButton.trailingAnchor, constant: 6),
-            titleLabel.trailingAnchor.constraint(equalTo: topBar.trailingAnchor, constant: -16),
-            titleLabel.centerYAnchor.constraint(equalTo: topBar.centerYAnchor)
-        ])
-    }
-
-    private func buildBottomBar() {
-        bottomBar.translatesAutoresizingMaskIntoConstraints = false
-        bottomBar.backgroundColor = UIColor.black.withAlphaComponent(0.55)
-        view.addSubview(bottomBar)
-
-        [playButton, back10Button, forward10Button].forEach {
-            $0.translatesAutoresizingMaskIntoConstraints = false
-            $0.setTitleColor(.white, for: .normal)
-            $0.titleLabel?.font = UIFont.systemFont(ofSize: 22, weight: .bold)
-            bottomBar.addSubview($0)
-        }
-        playButton.setTitle("❚❚", for: .normal)
-        back10Button.setTitle("↺", for: .normal)
-        forward10Button.setTitle("↻", for: .normal)
-        playButton.addTarget(self, action: #selector(togglePlay), for: .touchUpInside)
-        back10Button.addTarget(self, action: #selector(jumpBack), for: .touchUpInside)
-        forward10Button.addTarget(self, action: #selector(jumpForward), for: .touchUpInside)
-
-        [curLabel, durLabel].forEach {
-            $0.translatesAutoresizingMaskIntoConstraints = false
-            $0.textColor = .white
-            $0.font = UIFont.systemFont(ofSize: 12, weight: .bold)
-            $0.text = "00:00"
-        }
-        bottomBar.addSubview(curLabel)
-        bottomBar.addSubview(durLabel)
-
-        slider.translatesAutoresizingMaskIntoConstraints = false
-        slider.minimumValue = 0
-        slider.maximumValue = 1
-        slider.minimumTrackTintColor = UIColor(red: 0.18, green: 0.5, blue: 0.93, alpha: 1)
-        slider.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.3)
-        slider.addTarget(self, action: #selector(sliderChanged), for: .valueChanged)
-        slider.addTarget(self, action: #selector(sliderStart), for: [.touchDown])
-        slider.addTarget(self, action: #selector(sliderEnd), for: [.touchUpInside, .touchUpOutside, .touchCancel])
-        bottomBar.addSubview(slider)
-
-        NSLayoutConstraint.activate([
-            bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            bottomBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            bottomBar.heightAnchor.constraint(equalToConstant: 86),
-
-            playButton.centerXAnchor.constraint(equalTo: bottomBar.centerXAnchor),
-            playButton.bottomAnchor.constraint(equalTo: bottomBar.bottomAnchor, constant: -12),
-            playButton.widthAnchor.constraint(equalToConstant: 54),
-            playButton.heightAnchor.constraint(equalToConstant: 34),
-
-            back10Button.trailingAnchor.constraint(equalTo: playButton.leadingAnchor, constant: -36),
-            back10Button.centerYAnchor.constraint(equalTo: playButton.centerYAnchor),
-            forward10Button.leadingAnchor.constraint(equalTo: playButton.trailingAnchor, constant: 36),
-            forward10Button.centerYAnchor.constraint(equalTo: playButton.centerYAnchor),
-
-            curLabel.leadingAnchor.constraint(equalTo: bottomBar.leadingAnchor, constant: 16),
-            curLabel.centerYAnchor.constraint(equalTo: playButton.centerYAnchor),
-            durLabel.trailingAnchor.constraint(equalTo: bottomBar.trailingAnchor, constant: -16),
-            durLabel.centerYAnchor.constraint(equalTo: playButton.centerYAnchor),
-
-            slider.leadingAnchor.constraint(equalTo: curLabel.trailingAnchor, constant: 10),
-            slider.trailingAnchor.constraint(equalTo: durLabel.leadingAnchor, constant: -10),
-            slider.centerYAnchor.constraint(equalTo: playButton.centerYAnchor)
-        ])
-    }
-
-    private func addObservers(item: AVPlayerItem) {
-        NotificationCenter.default.addObserver(self, selector: #selector(itemFailed), name: .AVPlayerItemFailedToPlayToEndTime, object: item)
-        item.addObserver(self, forKeyPath: #keyPath(AVPlayerItem.status), options: [.new], context: nil)
+        tipLabel.isHidden = true
+        pCur.text = "00:00"
+        fCur.text = "00:00"
+        pSlider.value = 0
+        fSlider.value = 0
+        player?.play()
+        setPlayTitle(isPlaying: true)
+        view.setNeedsLayout()
     }
 
     override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
-        if keyPath == #keyPath(AVPlayerItem.status), let item = object as? AVPlayerItem {
-            if item.status == .readyToPlay { hideLoading() }
-            if item.status == .failed { showError("视频加载失败，请返回重试") }
+        if keyPath == #keyPath(AVPlayerItem.status), let it = object as? AVPlayerItem, it === item {
+            if it.status == .readyToPlay {
+                spinner.stopAnimating()
+            }
+            if it.status == .failed {
+                spinner.stopAnimating()
+                tipLabel.isHidden = false
+                tipLabel.text = "视频加载失败，换一集试试"
+            }
         }
     }
 
-    @objc private func itemFailed() { showError("视频加载失败，请返回重试") }
-
-    private func hideLoading() {
-        spinner.stopAnimating()
-        tipLabel.isHidden = true
-    }
-
-    private func showError(_ text: String) {
+    @objc private func itemFailed() {
         spinner.stopAnimating()
         tipLabel.isHidden = false
-        tipLabel.text = text
+        tipLabel.text = "视频加载失败，换一集试试"
     }
 
-    private func installTimeObserver() {
-        guard let p = player else { return }
+    private func installTimeObserverIfNeeded() {
+        guard timeObserver == nil, let p = player else { return }
         let interval = CMTime(seconds: 0.5, preferredTimescale: 600)
         timeObserver = p.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] t in
             guard let self = self, !self.scrubbing else { return }
             let cur = CMTimeGetSeconds(t)
             let dur = CMTimeGetSeconds(p.currentItem?.duration ?? .indefinite)
-            if cur.isFinite { self.curLabel.text = PlayerViewController.timeText(cur) }
+            if cur.isFinite {
+                let txt = PlayPageViewController.timeText(cur)
+                self.pCur.text = txt
+                self.fCur.text = txt
+            }
             if dur.isFinite && dur > 0 {
-                self.slider.maximumValue = Float(dur)
-                self.slider.value = Float(cur)
-                self.durLabel.text = PlayerViewController.timeText(dur)
+                let total = PlayPageViewController.timeText(dur)
+                self.pSlider.maximumValue = Float(dur)
+                self.fSlider.maximumValue = Float(dur)
+                self.pSlider.value = Float(cur)
+                self.fSlider.value = Float(cur)
+                self.pDur.text = total
+                self.fDur.text = total
             }
         }
     }
@@ -743,28 +1136,21 @@ final class PlayerViewController: UIViewController {
         return String(format: "%02d:%02d", total / 60, total % 60)
     }
 
-    @objc private func sliderStart() { scrubbing = true }
-
-    @objc private func sliderChanged() {
-        curLabel.text = PlayerViewController.timeText(Double(slider.value))
-    }
-
-    @objc private func sliderEnd() {
-        let target = CMTime(seconds: Double(slider.value), preferredTimescale: 600)
-        player?.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
-        scrubbing = false
+    private func setPlayTitle(isPlaying: Bool) {
+        pPlay.setTitle(isPlaying ? "❚❚" : "▶", for: .normal)
+        fPlay.setTitle(isPlaying ? "❚❚" : "▶", for: .normal)
     }
 
     @objc private func togglePlay() {
         guard let p = player else { return }
         if p.timeControlStatus == .playing {
             p.pause()
-            playButton.setTitle("▶", for: .normal)
+            setPlayTitle(isPlaying: false)
             invalidateHide()
         } else {
             p.play()
-            playButton.setTitle("❚❚", for: .normal)
-            scheduleHide()
+            setPlayTitle(isPlaying: true)
+            if isFullscreen { scheduleHide() }
         }
     }
 
@@ -772,7 +1158,6 @@ final class PlayerViewController: UIViewController {
         guard let p = player else { return }
         let t = CMTimeGetSeconds(p.currentTime()) - 10
         p.seek(to: CMTime(seconds: max(0, t), preferredTimescale: 600))
-        invalidateHide()
     }
 
     @objc private func jumpForward() {
@@ -781,16 +1166,150 @@ final class PlayerViewController: UIViewController {
         let dur = CMTimeGetSeconds(p.currentItem?.duration ?? .indefinite)
         let t = dur.isFinite ? min(dur, cur + 10) : cur + 10
         p.seek(to: CMTime(seconds: t, preferredTimescale: 600))
-        invalidateHide()
     }
 
-    @objc private func toggleBars() {
-        let hidden = topBar.alpha < 0.5
-        UIView.animate(withDuration: 0.2) {
-            self.topBar.alpha = hidden ? 1 : 0
-            self.bottomBar.alpha = hidden ? 1 : 0
+    @objc private func sliderStart() { scrubbing = true }
+
+    @objc private func sliderChanged() {
+        let txt = PlayPageViewController.timeText(Double((isFullscreen ? fSlider : pSlider).value))
+        pCur.text = txt
+        fCur.text = txt
+    }
+
+    @objc private func sliderEnd() {
+        let v = isFullscreen ? fSlider.value : pSlider.value
+        let target = CMTime(seconds: Double(v), preferredTimescale: 600)
+        player?.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
+        scrubbing = false
+    }
+
+    // MARK: - 选集
+
+    @objc private func tapEpisode(_ sender: UIButton) {
+        guard sender.tag >= 0, sender.tag < episodes.count else { return }
+        let ep = episodes[sender.tag]
+        if ep.url == currentUrl { return }
+        closePanelIfNeeded()
+        onSelectEpisode?(ep, self)
+    }
+
+    func setLoading(_ on: Bool) {
+        loadingOverlay.isHidden = !on
+        loadingLabel.text = "正在解析播放源…"
+        if on { tipLabel.isHidden = true; spinner.startAnimating() }
+    }
+
+    func toast(_ text: String) {
+        tipLabel.text = text
+        tipLabel.isHidden = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
+            self?.tipLabel.isHidden = true
         }
-        if hidden { scheduleHide() } else { invalidateHide() }
+    }
+
+    func play(info newInfo: PlayInfo) {
+        info = newInfo
+        referer = newInfo.pageUrl
+        currentUrl = newInfo.pageUrl
+        if !newInfo.title.isEmpty {
+            movieTitle = newInfo.title
+            titleLabel.text = newInfo.title
+            fsTitle.text = newInfo.title
+        }
+        if !newInfo.episodes.isEmpty {
+            episodes = newInfo.episodes
+            rebuildPortraitChips()
+            rebuildPanelChips()
+            if !panel.isHidden { layoutPanel() }
+        }
+        loadingOverlay.isHidden = true
+        loadStream(newInfo.stream)
+        view.setNeedsLayout()
+    }
+
+    // MARK: - 全屏切换
+
+    @objc private func enterFullscreen() {
+        guard !isFullscreen else { return }
+        isFullscreen = true
+        rotate(toLandscape: true)
+        applyModeUI()
+    }
+
+    @objc private func exitFullscreen() {
+        guard isFullscreen else { return }
+        closePanelIfNeeded()
+        isFullscreen = false
+        rotate(toLandscape: false)
+        applyModeUI()
+    }
+
+    private func rotate(toLandscape: Bool) {
+        if #available(iOS 16.0, *) {
+            setNeedsUpdateOfSupportedInterfaceOrientations()
+            view.window?.windowScene?.requestGeometryUpdate(
+                .iOS(interfaceOrientations: toLandscape ? .landscapeRight : .portrait))
+        } else {
+            UIDevice.current.setValue(toLandscape ? UIInterfaceOrientation.landscapeRight.rawValue
+                                                  : UIInterfaceOrientation.portrait.rawValue, forKey: "orientation")
+            UIViewController.attemptRotationToDeviceOrientation()
+        }
+    }
+
+    private func applyModeUI() {
+        view.backgroundColor = isFullscreen ? .black : .white
+        detailsScroll.isHidden = isFullscreen
+        backButton.isHidden = isFullscreen
+        pBar.isHidden = isFullscreen
+        fsTopBar.isHidden = !isFullscreen
+        fsBottom.isHidden = !isFullscreen
+        fsTopBar.alpha = 1
+        fsBottom.alpha = 1
+        barsHidden = false
+        if isFullscreen { scheduleHide() } else { invalidateHide() }
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: { _ in
+            self.view.setNeedsLayout()
+            self.view.layoutIfNeeded()
+        }, completion: { _ in
+            self.view.setNeedsLayout()
+            self.view.layoutIfNeeded()
+        })
+    }
+
+    // MARK: - 控件显隐（全屏）
+
+    @objc private func onTapVideo() {
+        if panelOpen {
+            closePanelIfNeeded()
+            return
+        }
+        guard isFullscreen else { return }
+        barsHidden.toggle()
+        UIView.animate(withDuration: 0.2) {
+            self.fsTopBar.alpha = self.barsHidden ? 0 : 1
+            self.fsBottom.alpha = self.barsHidden ? 0 : 1
+        }
+        if barsHidden { invalidateHide() } else { scheduleHide() }
+    }
+
+    private func scheduleHide() {
+        invalidateHide()
+        hideTimer = Timer.scheduledTimer(withTimeInterval: 4.0, repeats: false) { [weak self] _ in
+            guard let self = self, self.isFullscreen, !self.panelOpen else { return }
+            if self.player?.timeControlStatus == .playing {
+                UIView.animate(withDuration: 0.25) {
+                    self.fsTopBar.alpha = 0
+                    self.fsBottom.alpha = 0
+                }
+                self.barsHidden = true
+            }
+        }
     }
 
     private func invalidateHide() {
@@ -798,26 +1317,45 @@ final class PlayerViewController: UIViewController {
         hideTimer = nil
     }
 
-    private func scheduleHide() {
-        invalidateHide()
-        hideTimer = Timer.scheduledTimer(withTimeInterval: 4.0, repeats: false) { [weak self] _ in
-            guard let self = self else { return }
-            if self.player?.timeControlStatus == .playing {
-                UIView.animate(withDuration: 0.25) {
-                    self.topBar.alpha = 0
-                    self.bottomBar.alpha = 0
-                }
-            }
+    // MARK: - 选集面板
+
+    @objc private func togglePanel() {
+        if panelOpen {
+            closePanelIfNeeded()
+            return
         }
+        panelOpen = true
+        invalidateHide()
+        panelWidth = min(320, max(240, view.bounds.width * 0.55))
+        panel.isHidden = false
+        panel.frame = CGRect(x: view.bounds.width, y: 0, width: panelWidth, height: view.bounds.height)
+        layoutPanel()
+        UIView.animate(withDuration: 0.25) { self.layoutPanel() }
+        rebuildPanelChips()
     }
+
+    private func closePanelIfNeeded() {
+        guard panelOpen else { return }
+        panelOpen = false
+        let w = view.bounds.width
+        UIView.animate(withDuration: 0.25, animations: {
+            self.panel.frame = CGRect(x: w, y: 0, width: self.panelWidth, height: self.view.bounds.height)
+        }) { _ in
+            self.panel.isHidden = true
+        }
+        if isFullscreen { scheduleHide() }
+    }
+
+    // MARK: - 关闭
 
     @objc private func closeSelf() {
-        dismiss(animated: true, completion: nil)
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        playerLayer?.frame = view.bounds
+        if isFullscreen {
+            exitFullscreen()
+            return
+        }
+        dismiss(animated: true) {
+            self.onCloseSelf?()
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -828,19 +1366,15 @@ final class PlayerViewController: UIViewController {
     deinit {
         invalidateHide()
         if let to = timeObserver { player?.removeTimeObserver(to) }
-        if let item = player?.currentItem {
-            item.removeObserver(self, forKeyPath: #keyPath(AVPlayerItem.status))
-        }
+        if let it = item { it.removeObserver(self, forKeyPath: #keyPath(AVPlayerItem.status)) }
         NotificationCenter.default.removeObserver(self)
         player?.pause()
     }
 }
 
-extension PlayerViewController: UIGestureRecognizerDelegate {
+extension PlayPageViewController: UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        // 点击控件不触发显示/隐藏
-        let point = touch.location(in: view)
-        if topBar.frame.contains(point) || bottomBar.frame.contains(point) { return false }
+        if touch.view is UIControl { return false }
         return true
     }
 }
