@@ -1,6 +1,6 @@
 # 动漫茶绘
 
-动漫茶绘是免费的影视桌面客户端，当前版本 1.0.2，支持 Windows 10 / 11 64 位。
+动漫茶绘是免费的影视桌面客户端，当前版本 1.1.5，支持 Windows 10 / 11 64 位与安卓。
 
 - 官网下载页：https://shenhai-git.github.io/AnimeTeaDraw/
 - 最新版本：https://github.com/ShenHai-Git/AnimeTeaDraw/releases/latest
