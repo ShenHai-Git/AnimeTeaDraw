@@ -1,3 +1,4 @@
+// 动漫茶绘 iOS
 import UIKit
 import WebKit
 import AVFoundation
@@ -1599,3 +1600,4 @@ final class GhImageHandler: NSObject, WKURLSchemeHandler {
         return "image/jpeg"
     }
 }
+
